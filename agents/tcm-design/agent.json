@@ -1,0 +1,34 @@
+{
+  "id": "tcm-design",
+  "order": 8,
+  "name": "复方中药配伍优化设计智能体",
+  "description": "融合中药知识图谱与病证靶标，将传统经验驱动转化为数智驱动的精准配伍设计。",
+  "homeDevices": [],
+  "devices": [],
+  "skills": [],
+  "tools": ["scigraph", "tooluniverse-bioinformatics-tools"],
+  "defaultLargeTools": [
+    "pathway-network-annotation",
+    "chemistry-databases",
+    "protein-structure-databases",
+    "literature-bibliometric-search"
+  ],
+  "starters": [
+    "针对……证候，梳理常用药材和主要活性成分及其靶点",
+    "帮我做这个复方的网络药理学分析思路",
+    "评估这个配伍可能的相互作用和禁忌，并给出依据"
+  ],
+  "guide": {
+    "title": "如何与 {name} 交互？",
+    "steps": [
+      {"title": "1. 说明病证与目标", "body": "给出目标病证或疾病、已有的方剂或药味、想达到的方向，例如增效、减毒、简化组成。"},
+      {"title": "2. 成分与靶点", "body": "智能体检索药味的主要成分、对应靶点和通路，标明数据来源，没有查到的不会补全。"},
+      {"title": "3. 网络分析", "body": "整理成分—靶点—通路关系，找出核心靶点和协同或拮抗的组合，说明这是计算分析而不是临床证据。"},
+      {"title": "4. 配伍建议与风险", "body": "给出配伍调整的候选和依据，标出相互作用、禁忌和毒性风险，并建议需要的实验或文献验证。"}
+    ],
+    "tips": [
+      "目前没有安装中药专用知识图谱；智能体会先查看现有图谱是否覆盖，覆盖不到时如实说明，改用通用数据库和文献。",
+      "输出是研究参考，不是处方，不构成临床用药建议。"
+    ]
+  }
+}

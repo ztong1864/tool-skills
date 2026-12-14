@@ -50,7 +50,7 @@ Hard rules:
 - Stop at every `Checkpoint`.
 - Do not bypass user-visible artifacts with `must_confirm=true`.
 - Do not reach `fdu-device-run` without explicit user approval.
-- Do not enable device start unless the user explicitly requests execution.
+- The process ends once the device task is created; do not start execution or ask whether to start it.
 - If monitoring is requested after task creation, use `fdu-execution-monitoring` as a read-only step only.
 
 This process is the top-level entry for `Process` lookup. Specialized subprocesses split the same flow into planning, resource verification, protocol orchestration, and device task creation.

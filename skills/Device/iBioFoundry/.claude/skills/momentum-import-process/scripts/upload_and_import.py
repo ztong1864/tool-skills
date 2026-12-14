@@ -8,14 +8,37 @@ import json
 import os
 import posixpath
 import re
+import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
 
+try:
+    from dotenv import load_dotenv
+except ImportError:  # python-dotenv 可选；直接用环境变量时不需要它
+    load_dotenv = None
 
-DEFAULT_HOST = "100.65.75.32"
-DEFAULT_USERNAME = "admin"
-DEFAULT_PASSWORD = "Admin"
+
+def load_device_env() -> None:
+    """口令放在设备目录的 .env（`skills/Device/iBioFoundry/.env`），技能目录和 skills 目录下的
+    .env 也认，先找到的那份优先（和 XmartChem 的 load_device_env 一致）。load_dotenv 不覆盖已有
+    的环境变量，所以服务器环境变量仍然优先。"""
+    if load_dotenv is None:
+        return
+    here = Path(__file__).resolve()
+    # parents: [0] scripts, [1] 本技能, [2] skills, [3] .claude/.agents, [4] 设备目录
+    for candidate in (here.parents[1], here.parents[2], here.parents[4]):
+        env_path = candidate / ".env"
+        if env_path.is_file():
+            load_dotenv(env_path)
+
+
+load_device_env()
+
+
+DEFAULT_HOST = os.environ.get("IB_MOMENTUM_SSH_HOST") or "100.65.75.32"
+DEFAULT_USERNAME = os.environ.get("IB_MOMENTUM_SSH_USERNAME") or "admin"
 DEFAULT_REMOTE_ROOT = r"D:\IB"
 DEFAULT_REMOTE_SCRIPT_DIR = "process_scripts"
 DEFAULT_IMPORTER_NAME = "import-process.ps1"
@@ -130,12 +153,62 @@ def build_query_command(args, job_id: str) -> str:
     )
 
 
+EVO_DEVICE_MARKER = "FreedomEVO FreedomEVO"
+EVO_FIELDS_RE = re.compile(r"UserName = '(?P<user>[^']*)', UserPass = '(?P<password>[^']*)'")
+
+
+class CredentialsMissing(Exception):
+    """设备 .env 里缺了补口令要用的键。只报键名，不报值。"""
+
+    def __init__(self, names):
+        super().__init__(", ".join(names))
+        self.names = names
+
+
+def read_script_text(path: Path):
+    raw = path.read_bytes()
+    for encoding in ("utf-8", "gbk"):
+        try:
+            return raw.decode(encoding), encoding
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", errors="replace"), "utf-8"
+
+
+def fill_evo_credentials(text: str):
+    """把 devices 段里 FreedomEVO 的空 UserName/UserPass 用设备 .env 的值补上。
+
+    生成脚本时这两项故意留空，只有这里、上传前的那份副本里才补。返回（补好的文本, 说明）。"""
+    start = text.find(EVO_DEVICE_MARKER)
+    if start < 0:
+        return text, "script has no FreedomEVO device entry; nothing to fill"
+    end = text.find(");", start)
+    if end < 0:
+        end = min(len(text), start + 800)
+    block = text[start:end]
+    match = EVO_FIELDS_RE.search(block)
+    if not match:
+        return text, "FreedomEVO entry has no UserName/UserPass fields; nothing to fill"
+    if match.group("user") or match.group("password"):
+        return text, "FreedomEVO credentials were already set in the script; left as they are"
+    user = os.environ.get("IB_EVO_USERNAME")
+    password = os.environ.get("IB_EVO_PASSWORD")
+    absent = [name for name, value in (("IB_EVO_USERNAME", user), ("IB_EVO_PASSWORD", password)) if not value]
+    if absent:
+        raise CredentialsMissing(absent)
+    filled = block[: match.start()] + "UserName = '%s', UserPass = '%s'" % (user, password) + block[match.end():]
+    return text[:start] + filled + text[end:], "filled the FreedomEVO UserName/UserPass from the device .env"
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("script_file", help="Local .txt experiment script path to upload and import.")
     parser.add_argument("--host", default=DEFAULT_HOST)
     parser.add_argument("--username", default=DEFAULT_USERNAME)
-    parser.add_argument("--password", default=os.environ.get("MOMENTUM_IMPORT_PASSWORD", DEFAULT_PASSWORD))
+    parser.add_argument(
+        "--password",
+        default=os.environ.get("IB_MOMENTUM_SSH_PASSWORD"),
+    )
     parser.add_argument(
         "--remote-root",
         default=DEFAULT_REMOTE_ROOT,
@@ -162,6 +235,24 @@ def main(argv: list[str]) -> int:
         print(json.dumps({"status": "failed", "message": f"Expected a .txt file: {local_path}"}, ensure_ascii=False, indent=2))
         return 2
 
+    script_text, script_encoding = read_script_text(local_path)
+    try:
+        filled_text, credential_fill = fill_evo_credentials(script_text)
+    except CredentialsMissing as exc:
+        print(
+            json.dumps(
+                {
+                    "status": "failed",
+                    "message": "Station credentials are not configured: missing "
+                    + ", ".join(exc.names)
+                    + " (set them in skills/Device/iBioFoundry/.env or in the server environment).",
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 2
+
     script_name = args.remote_name or local_path.name
     if Path(script_name).name != script_name or not script_name.lower().endswith(".txt"):
         print(json.dumps({"status": "failed", "message": "--remote-name must be a .txt file name, not a path."}, ensure_ascii=False, indent=2))
@@ -183,6 +274,7 @@ def main(argv: list[str]) -> int:
                     "status": "dry-run",
                     "host": args.host,
                     "localPath": str(local_path),
+                    "credentialFill": credential_fill,
                     "remoteRoot": remote_root,
                     "remoteScriptRoot": args.script_root,
                     "importer": args.importer,
@@ -199,9 +291,30 @@ def main(argv: list[str]) -> int:
         )
         return 0
 
+    if not args.password:
+        print(
+            json.dumps(
+                {
+                    "status": "failed",
+                    "message": "No SSH password for the Momentum host: set IB_MOMENTUM_SSH_PASSWORD"
+                    " in skills/Device/iBioFoundry/.env or in the server environment.",
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 2
+
     paramiko = require_paramiko()
     if paramiko is None:
         return 2
+
+    upload_source = local_path
+    temp_dir = None
+    if filled_text != script_text:
+        temp_dir = tempfile.mkdtemp(prefix="momentum_import_")
+        upload_source = Path(temp_dir) / script_name
+        upload_source.write_text(filled_text, encoding=script_encoding)
 
     ssh = paramiko.SSHClient()
     ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
@@ -217,7 +330,7 @@ def main(argv: list[str]) -> int:
         sftp = ssh.open_sftp()
         try:
             ensure_remote_dir(sftp, remote_dir)
-            sftp.put(str(local_path), remote_path)
+            sftp.put(str(upload_source), remote_path)
         finally:
             sftp.close()
 
@@ -390,6 +503,8 @@ def main(argv: list[str]) -> int:
         return 1
     finally:
         ssh.close()
+        if temp_dir is not None:
+            shutil.rmtree(temp_dir, ignore_errors=True)
 
 
 if __name__ == "__main__":

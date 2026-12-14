@@ -23,11 +23,21 @@ from protocol_utils import (
     write_json,
 )
 
-# 优先从.env文件加载配置，其次从环境变量加载
+def load_device_env() -> None:
+    """设备接口的配置放在设备目录的 .env（`skills/Device/<设备>/.env`），技能目录和 `.claude/skills` 下的
+    .env 也认，先找到的那份优先（和 fdu-execution-monitoring 的 load_env 一致）。
 
-env_path = Path(__file__).resolve().parents[2] / ".env"
-if env_path.exists():
-    load_dotenv(env_path)
+    load_dotenv 不覆盖已有的环境变量，所以服务器环境变量仍然优先于这些文件：同一台工作站的地址和口令
+    只写在设备目录里一份，run、monitor 和资源快照刷新都从这里取。"""
+    here = Path(__file__).resolve()
+    # parents: [0] scripts, [1] 技能, [2] .claude/skills, [3] .claude, [4] 设备目录
+    for root in (here.parents[1], here.parents[2], here.parents[4]):
+        env_path = root / ".env"
+        if env_path.is_file():
+            load_dotenv(env_path)
+
+
+load_device_env()
 
 BASE_URL = os.getenv("FDU_DEVICE_BASE_URL")
 USERNAME = os.getenv("FDU_DEVICE_USERNAME")
@@ -39,7 +49,7 @@ def check_device_settings(args: argparse.Namespace) -> None:
     missing = [name for name, value in (("FDU_DEVICE_BASE_URL", args.base_url), ("FDU_DEVICE_USERNAME", args.username),
                                         ("FDU_DEVICE_PASSWORD", args.password)) if not value]
     if missing:
-        raise SystemExit(f"设备接口没有配置：缺少 {'、'.join(missing)}（服务器环境变量或技能目录的 .env，由管理员配置）。"
+        raise SystemExit(f"设备接口没有配置：缺少 {'、'.join(missing)}（服务器环境变量或 skills/Device/<设备>/.env，由管理员配置）。"
                          "配置之前不能创建设备任务。")
     if args.timeout is None:
         timeout = os.getenv("FDU_DEVICE_TIMEOUT") or "20"
@@ -50,7 +60,8 @@ def check_device_settings(args: argparse.Namespace) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Submit protocol JSON to device via AddTask. StartTask is disabled by default for safety."
+        description="Create the device task from protocol JSON via AddTask. The task is not started: the process "
+                    "ends once the task is on the device."
     )
     parser.add_argument("--protocol-file", help="Path to protocol JSON file")
     parser.add_argument("--protocol-json", help="Inline protocol JSON string")
@@ -68,15 +79,6 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Keep original unit_id values. By default the script rewrites unit_id values to avoid duplication conflicts.",
     )
-    parser.add_argument(
-        "--enable-start",
-        action="store_true",
-        help="Actually call StartTask after AddTask. Default is disabled for on-site safety.",
-    )
-    parser.add_argument("--skip-curr-taskunit", type=int, default=1)
-    parser.add_argument("--run-by-single-tube", type=int, default=0)
-    parser.add_argument("--quick-cap", type=int, default=1)
-    parser.add_argument("--use-tip-type", default="")
     return parser.parse_args()
 
 
@@ -121,25 +123,8 @@ def execute(args: argparse.Namespace) -> Dict[str, Any]:
             "layout_count": len(add_task_payload.get("layout_list", [])),
         },
         "add_task_result": add_task_result,
-        "start_task_enabled": bool(args.enable_start),
+        "note": "The device task was created and not started; starting it is not part of this process.",
     }
-
-    if args.enable_start:
-        start_task_result = client.start_task(
-            int(task_id),
-            skip_curr_taskunit=args.skip_curr_taskunit,
-            run_by_single_tube=args.run_by_single_tube,
-            quick_cap=args.quick_cap,
-            use_tip_type=args.use_tip_type,
-        )
-        result["start_task_result"] = start_task_result
-    else:
-        result["start_task_result"] = None
-        result["start_task_note"] = (
-            "StartTask was NOT called. This is intentional. "
-            "Use --enable-start only when you are on-site and ready to run the device."
-        )
-
     return result
 
 
@@ -158,10 +143,7 @@ def main() -> int:
         print(f"Task ID: {result['task_id']}")
         print(f"Step count: {result['layout_summary']['step_count']}")
         print(f"Execution record saved to: {output_file}")
-        if args.enable_start:
-            print("StartTask was executed.")
-        else:
-            print("StartTask was skipped by default.")
+        print("The task is on the device and was not started; the process ends here.")
         return 0
 
     except requests.HTTPError as e:

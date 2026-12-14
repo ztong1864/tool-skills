@@ -1,0 +1,34 @@
+{
+  "id": "immune-network",
+  "order": 10,
+  "name": "自适应免疫网络智能体",
+  "description": "基于免疫组数据与大语言模型，学习免疫语法并生成个体化免疫指纹，支持精准评估。",
+  "homeDevices": [],
+  "devices": [],
+  "skills": [],
+  "tools": ["scigraph", "tooluniverse-bioinformatics-tools"],
+  "defaultLargeTools": [
+    "omics-repositories",
+    "pathway-network-annotation",
+    "peptide-immunology-databases",
+    "literature-bibliometric-search"
+  ],
+  "starters": [
+    "帮我梳理……免疫反应涉及的细胞和分子网络",
+    "我有一份免疫组库测序数据，能做哪些分析？",
+    "根据这些数据提出可验证的假设"
+  ],
+  "guide": {
+    "title": "如何与 {name} 交互？",
+    "steps": [
+      {"title": "1. 说明研究问题", "body": "描述关心的免疫反应、疾病背景或个体差异，以及手头的数据类型（如 TCR/BCR 组库、单细胞、表达谱）。"},
+      {"title": "2. 网络与通路检索", "body": "智能体检索通路、网络和免疫学专项数据库，整理相关细胞类型、分子和相互作用，标明来源。"},
+      {"title": "3. 分析数据", "body": "对你上传的数据做可行的分析（质控、聚类、差异与富集等），说明方法和参数；做不了的会如实说明。"},
+      {"title": "4. 假设与验证", "body": "提出可检验的假设和对应的验证实验思路，区分文献支持的与推断的。"}
+    ],
+    "tips": [
+      "平台没有接入免疫语法大模型和个体化免疫指纹的专用模型，智能体不会声称用它们生成指纹；它做的是数据库、文献和通用生信分析。",
+      "本智能体只做分析与方案，不操作装置。"
+    ]
+  }
+}

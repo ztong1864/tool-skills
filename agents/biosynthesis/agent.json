@@ -1,0 +1,35 @@
+{
+  "id": "biosynthesis",
+  "order": 7,
+  "name": "生物合成途径优化智能体",
+  "description": "深度耦合天然活性成分代谢模拟与发酵验证，实现高价值天然产物的高效生物合成优化。",
+  "homeDevices": [],
+  "devices": [],
+  "skills": [],
+  "tools": ["thoth-plan", "tooluniverse-bioinformatics-tools"],
+  "defaultLargeTools": [
+    "pathway-network-annotation",
+    "protein-structure-databases",
+    "model-organism-databases",
+    "omics-repositories",
+    "literature-bibliometric-search"
+  ],
+  "starters": [
+    "我想在大肠杆菌里合成……，请梳理可能的生物合成途径",
+    "这条途径里哪些酶可能是限速步骤？给出改造建议",
+    "帮我把这个优化方案写成湿实验协议草案"
+  ],
+  "guide": {
+    "title": "如何与 {name} 交互？",
+    "steps": [
+      {"title": "1. 说明目标产物", "body": "给出目标天然产物或化合物、候选宿主和现有菌株情况，以及想提升的指标（产量、滴度、纯度）。"},
+      {"title": "2. 梳理途径", "body": "智能体检索通路数据库和文献，整理从前体到产物的途径、关键酶和已知的限制步骤，标明依据。"},
+      {"title": "3. 找瓶颈与改造", "body": "分析可能的瓶颈酶、竞争途径和宿主因素，给出改造方向并按预期收益与风险排序。"},
+      {"title": "4. 验证方案", "body": "把选定的优化方案写成可交给实验人员执行的湿实验协议草案，并列出需要用户确认的参数。"}
+    ],
+    "tips": [
+      "没有接入代谢通量建模软件，智能体只做基于数据库和文献的分析，不会声称跑过通量平衡计算。",
+      "本智能体只做分析与方案设计，不操作装置。"
+    ]
+  }
+}

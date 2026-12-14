@@ -12,7 +12,7 @@ flows:
     stops:
       plan: 只要实验方案：到中文实验方案（fdu-experiment-plan）为止，不生成 step JSON 和设备协议
       protocol: 实验准备和方案生成（默认）：在实验方案之后生成 step JSON、校验并回填资源、编排设备协议 JSON，创建设备任务前停下
-      device: 用户明确要求创建（提交）设备任务时：在协议之后创建设备任务（需要用户再次确认，不会自动启动执行）
+      device: 用户明确要求创建（提交）设备任务时：在协议之后创建设备任务（需要用户再次确认）；任务推送到设备后流程结束，不启动执行
     steps:
       - skill: constraint-parser
       - skill: literature-experiment-recommender

@@ -1,0 +1,39 @@
+{
+  "id": "immunotherapy",
+  "order": 9,
+  "name": "免疫治疗靶标分子发现智能体",
+  "description": "深度耦合多组学数据解析与细胞功能验证，实现特定肿瘤类型免疫靶标的快速发现。",
+  "homeDevices": ["iChemFoundry"],
+  "devices": ["iChemFoundry"],
+  "skills": [
+    "primekg-cgi-drug-effect-prediction",
+    "primekg-drug-recommendation",
+    "combination-efficacy-prediction"
+  ],
+  "tools": ["scigraph", "tooluniverse-bioinformatics-tools"],
+  "defaultLargeTools": [
+    "peptide-immunology-databases",
+    "omics-repositories",
+    "protein-structure-databases",
+    "pathway-network-annotation",
+    "literature-bibliometric-search"
+  ],
+  "starters": [
+    "针对……肿瘤，从多组学数据里找可能的免疫治疗靶标",
+    "评估这个靶标的表达特异性、结构信息和已有研究",
+    "为这个靶标设计功能验证实验的思路"
+  ],
+  "guide": {
+    "title": "如何与 {name} 交互？",
+    "steps": [
+      {"title": "1. 说明肿瘤与方向", "body": "给出目标肿瘤类型或疾病、希望的免疫治疗方向（如抗体、肽疫苗、细胞疗法）和已有的数据或候选。"},
+      {"title": "2. 检索靶标证据", "body": "智能体检索组学数据仓库、免疫学专项数据库和文献，整理候选靶标在肿瘤和正常组织的表达、突变和免疫相关证据。"},
+      {"title": "3. 结构与风险", "body": "查询候选靶标的结构信息、通路位置和已知的安全性风险，如在正常组织的表达。"},
+      {"title": "4. 验证思路", "body": "给出功能验证实验的思路，写成可交给实验人员的方案文档，标明哪些结论还需要实验证实。"}
+    ],
+    "tips": [
+      "靶标发现主要靠公开数据库和文献，结论是研究线索，不是临床结论。",
+      "药物和联用排序类技能属于 Oasis 装置账号；其他账号用数据库和文献完成靶标证据整理。"
+    ]
+  }
+}

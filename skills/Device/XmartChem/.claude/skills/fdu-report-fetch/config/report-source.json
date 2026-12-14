@@ -7,7 +7,7 @@
   "password_env": null,
   "password_file": "ssh-password.local",
   "remote_dir": "/F:/MaSM Group/TestResults",
-  "patterns": ["*.pdf"],
+  "patterns": ["*.pdf", "*.xlsx"],
   "stable_seconds": 2,
   "timeout": 30
 }

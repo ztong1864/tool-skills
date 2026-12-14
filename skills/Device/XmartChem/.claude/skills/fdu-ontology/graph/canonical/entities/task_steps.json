@@ -198,7 +198,7 @@
     "agent_should_check": [
       "User explicitly confirmed device task creation",
       "Device protocol JSON exists",
-      "Do not enable device start unless user explicitly requested start execution"
+      "Only create the task (AddTask); the process ends here: do not start execution or ask whether to start it"
     ],
     "entity_type": "TaskStep",
     "failure_policy": "stop_and_report",

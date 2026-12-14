@@ -15,7 +15,7 @@ description: 用于从 FDU 化学试剂检测仪器的服务器获取最新检�
 | --- | --- |
 | `host` / `port` / `username` | 检测服务器主机、SSH 端口和登录用户；默认端口 22 |
 | `remote_dir` | 固定报告目录，使用服务器 SFTP 的绝对路径（以 `/` 开头）；只扫描这一层 |
-| `patterns` | 报告文件名通配符列表，默认只取 `*.pdf`；按实际格式调整，可限定样品编号 |
+| `patterns` | 报告文件名通配符列表，默认取 `*.pdf` 和 `*.xlsx`（两种格式里修改时间最新的一份）；按实际格式调整，可限定样品编号 |
 | `key_filename` | 本地私钥文件路径，可留空使用 SSH agent 或默认私钥 |
 | `known_hosts_file` | 可选的已验证主机密钥文件；默认使用 `~/.ssh/known_hosts` 及系统记录 |
 | `password_file` | 本地密码文件路径；相对路径以配置文件所在目录为准。当前使用 `ssh-password.local`，文件为单行 UTF-8 密码。 |

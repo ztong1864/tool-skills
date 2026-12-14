@@ -1,6 +1,6 @@
 {
   "process:fdu-device-submit": {
-    "description": "Used when the Agent already has device protocol JSON and needs to create a device task through the FDU device API. Device task creation requires explicit user confirmation, starting execution requires an additional explicit user request, and read-only monitoring may follow after the task exists.",
+    "description": "Used when the Agent already has device protocol JSON and needs to create a device task through the FDU device API. Device task creation requires explicit user confirmation; the experiment process ends once the task is on the device and does not start execution. Read-only monitoring may follow after the task exists.",
     "document": "graph/canonical/entities/processes/FduDeviceSubmitProcess.md",
     "entity_type": "Process",
     "id": "process:fdu-device-submit",

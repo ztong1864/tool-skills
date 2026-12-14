@@ -462,8 +462,10 @@ def main() -> int:
                       else OUTPUT_DIR / f"{STEPS_FILE_STEM}_{datetime.now().strftime('%Y-%m-%d-%H-%M-%S')}")
         paths = write_step_files(results, output_dir)
         print(f"Experiment steps generated: {output_dir} ({len(paths)} file(s), one per condition)")
+        # Full paths: the chat lists a generated file only when its whole path appears in the output
+        # (bare names were looked up at the workspace root, so only the registered one was shown).
         for path in paths:
-            print(f"  {path.name}")
+            print(f"  {path.resolve()}")
         if len(paths) > 1:
             print("The conditions run side by side on the workstation, one reaction position each, "
                   "not one after another.")

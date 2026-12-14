@@ -243,7 +243,7 @@ Route:
 - User-visible artifacts with `must_confirm=true` must be routed through `Checkpoint`.
 - Any step with `requiresCondition` must verify the target `Condition` before running.
 - `fdu-device-run` must be blocked by a checkpoint unless the user has explicitly confirmed device task creation.
-- Starting device execution is separate from creating a device task and requires an explicit user request.
+- The process ends once the device task is created; starting device execution is not part of it.
 - `fdu-execution-monitoring` is an optional read-only follow-up after task creation and must not perform any device control action.
 - Planning-side artifacts are additionally guarded by `rule:risk-review-after-planning-output`, which uses `fdu-risk-review` after recommendation, amount, and numbered-step artifacts are generated and before the Agent asks the user to confirm them.
 - Expand `DeviceAction`, `Instrument`, and `Resource` only at step JSON, resource verification, protocol orchestration, or device submission stages.

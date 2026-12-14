@@ -1,0 +1,33 @@
+{
+  "id": "porous-materials",
+  "order": 6,
+  "name": "多孔吸附材料发现智能体",
+  "description": "聚焦碳中和与高纯气体分离，通过实验数据驱动模型更新，快速发现特定功能的吸附框架。",
+  "homeDevices": [],
+  "devices": ["iChemFoundry"],
+  "skills": [
+    "mof-recommendation",
+    "IC-solvent-condition-generator",
+    "IC-solvent-experiment-plan"
+  ],
+  "tools": ["scitoolagent-mat", "tooluniverse-chemistry-tools"],
+  "defaultLargeTools": ["chemistry-databases", "literature-bibliometric-search"],
+  "starters": [
+    "我要分离……气体，请推荐合适的 MOF 候选材料",
+    "根据这批吸附实验数据更新推荐，给出下一批要合成的材料",
+    "为这个 MOF 生成溶剂交换的条件和实验计划"
+  ],
+  "guide": {
+    "title": "如何与 {name} 交互？",
+    "steps": [
+      {"title": "1. 说明吸附目标", "body": "描述要吸附或分离的气体、工作温度和压力、选择性和容量要求，以及对材料稳定性、成本的限制。"},
+      {"title": "2. 获取候选材料", "body": "智能体基于知识和已有数据筛选 MOF 候选，说明推荐理由和不确定性；有实验数据时可据此更新推荐。"},
+      {"title": "3. 合成与溶剂条件", "body": "为选定的材料生成溶剂交换等制备流程的参数和任务计划。"},
+      {"title": "4. 反馈再推荐", "body": "把吸附实验结果反馈给智能体，它会结合结果调整推荐，给出下一批要合成的候选。"}
+    ],
+    "tips": [
+      "MOF 推荐与溶剂交换技能属于 iChemFoundry 装置；账号没有该装置时，智能体用公开数据库和文献做候选筛选与方案设计。",
+      "本智能体生成的是计划和参数，不会替你启动合成设备。"
+    ]
+  }
+}

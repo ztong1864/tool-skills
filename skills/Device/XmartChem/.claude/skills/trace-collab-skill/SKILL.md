@@ -55,6 +55,9 @@ TRACE 请求直接用本 skill，不经过 LabOntology：不要为 TRACE 请求�
 - 单独的描述符表 CSV（如 `additive_descriptors.csv`）：用于 `create_project` 的 `descriptor_tables`，
   或给已有项目用 `add_descriptor_table`。
 - 证据卡（JSONL/CSV）：用于 `import_evidence(file=…)`，或建项目时用 `evidence_file` 一起传。
+- 论文 PDF，用户要用它给项目建或补证据卡（项目可以一张证据卡都还没有）：走第 7 步“从论文起草证据卡”
+  （`evidence_add_papers` 起）。
+- 填好 `decision` 列的审阅表（`review_sheet_*.csv`）：用 `evidence_accept` 导入，不要用 `import_evidence`。
 - 历史实验 CSV/JSON：用于 `import_observations`，在第一次 `ask_recommendations` 之前导入。
 - 用户自然语言实验结果：用于第二轮及以上推荐前，由 agent 解析为结果 JSON，交给 `tell_results`。
 - 实验结果字段至少包含 `recommendation_id`、`status`；`completed` 必须附带目标值（如 `yield`），
@@ -80,6 +83,10 @@ TRACE 请求直接用本 skill，不经过 LabOntology：不要为 TRACE 请求�
   `ask_recommendations`。
 - 项目已存在 → 不要调用 `create_project` 覆盖，也不要因为用户又贴了一遍 `design_space.csv`
   或重复描述了一次设计空间就询问是要新建还是沿用；直接判定为沿用该项目，继续往下走。
+- 用户这次要的是用论文建证据卡（上传了论文 PDF，说“用这几篇论文给项目建证据卡”之类），没有要推荐 →
+  项目不存在时先按第 2 步建项目（只有设计空间就够，不需要证据卡文件），确认建成后直接到第 7 步
+  “从论文起草证据卡”。这时**不要**调用 `ask_recommendations`，也不用管下面两条 pending 规则；
+  用户之后要推荐时再按它们走。
 - 存在 pending 推荐（上一批由 `ask_recommendations` 生成、还没 `tell_results` 提交）→
   第 5 步，引导用户补齐上一轮结果。
 - 没有 pending 推荐 → 第 3 步 `ask_recommendations`。
@@ -309,12 +316,60 @@ agentic 模式的每条推荐带 `relation_to_measured`（由代码算出）：`
   `out_of_scope` 之内都会报错，并一次列出全部有问题的卡，什么都不导入，不会悄悄改成 `background`
   （别名 `same_redox_manifold`、`same_reaction` 会存成 `same_reaction_family`，返回的 `status_notes` 列出改了哪几张，转告用户）；
   报错时把问题逐条告诉用户，不要自己改卡再导入。导入后用 `get_evidence` 查看。
-  每次导入前工具都会把当前的卡存成 `snapshot_file`，返回里的 `undo` 就是撤销命令
-  （`import_evidence(file=<snapshot_file>, mode="replace")`）：导错了用它恢复，不要手工重写卡片。
-- **从 PDF 起草证据卡**：这是 TRACE 服务器上的命令行流程（`evidence-prepare` → `evidence-verify` →
-  `evidence-sheet` → 研究者审阅 → `evidence-accept`），需要管理员在服务器上运行，对话里做不了。
-  告诉用户这个流程；拿到审阅通过的卡片文件后，用 `import_evidence(file=…)` 导入。
-  注意：智能体每次 ask 只读得分最高的少数几张卡（默认 5 张，每张只保留前 400 字符），新导入的卡
+  每次导入前工具都会把当前的卡存成 `snapshot_file`，返回里的 `undo` 就是撤销命令：追加导入（或原来没有卡的
+  项目）是 `remove_evidence`，只删这次加入的卡；替换导入是 `import_evidence(file=<snapshot_file>, mode="replace")`。
+  导错了用它撤销，不要手工重写卡片。
+- **删除证据卡**：`remove_evidence(project_id, card_ids=[…])` 只删这几张，其余的卡（包括之后加入的）都保留，
+  项目可以删到一张不剩。删掉的卡存在工作区（`removed_cards_file`），返回的 `undo` 能把它们放回。只删用户要删的卡，
+  删之前说清楚是哪几张；`not_found` 里的是项目里没有的 id，转告用户。
+- **从论文起草证据卡**（用户上传论文 PDF，说“用这几篇论文给 <项目> 建/补证据卡”）：分两轮，起草规则见
+  `references/evidence-drafting.md`，开始前先读它。由模型起草、TRACE 用代码核对引文和数字、研究者决定是否采用。
+  项目不需要已有证据卡：只用设计空间建好的项目就能直接开始（`context.json` 里的已有证据卡为空，照常起草）。
+  用户只是来建证据卡时，整个过程不要调用 `ask_recommendations`。
+  1. **第一轮：起草，生成审阅表。** 一条消息最多起草 20 篇论文（TRACE 给每篇论文做一份约 9000 字的摘要，
+     模型读摘要而不是全文，所以一次能做很多篇）。
+     1. `evidence_add_papers(project_id, pdf_files=[上传的全部路径])`：一次最多 40 个 PDF。每篇论文得到编号
+        （P1、P2……，同一项目内不变）、`source_id`、TRACE 猜的标题和状态。`needs_ocr` 是扫描版，没有文字层，
+        告诉用户这篇暂时做不了（不支持 OCR）；`failed` 的文件转告原因；`already_added` 是以前加过的同一篇论文，
+        已经起草过的不会再给摘要。还没起草的论文里前 20 篇的摘要写进工作区 `trace_evidence/<项目>/digests/`
+        （每个文件 4 篇左右，见 `digest_files`），连同 `context.json`；超过 20 篇的列在 `waiting` 里，留给下一条消息。
+     2. 先读 `context.json`（变量的准确名称和选项、已有证据卡），再把 `digest_files` 里的每个文件读**一次**，
+        按 `references/evidence-drafting.md` 把发现逐行写进返回的 `drafts_file`（一行一个 JSON）。这一轮的**每篇**论文
+        都要有行：有发现就写发现，和项目无关或没有可用的条件/结果就写一行 `no_findings`（说明原因）。
+        摘要里写着 `see: evidence_page P2 3` 的表格或句子没有放进摘要，需要时调用 `evidence_page(project_id, paper="P2", page=3)`
+        读那一页；不要为了“看全文”逐页调用。
+     3. `evidence_check_drafts(project_id, drafts_file)`：TRACE 逐条核对。被拒的条目按报错**最多修正一次**
+        （引文逐字照抄、summary 里的百分数必须在引文里、变量名照 `context.json`；报错带 `Why:` 时照它改，
+        例如表格行和正文句子不能用 `...` 拼在一条引文里，要拆成两条），改完用同一个文件再核对一次；
+        仍不通过的就删掉这一条，不要反复试。`left_out_this_round` 里的论文是这一轮漏写的：补上它们的行
+        （发现或 `no_findings`）再核对同一个文件。
+     4. `evidence_review_sheet(project_id)`：生成审阅表 CSV，作为下载文件给出。
+     5. 回复用户（中文）：
+        - 按反应类型把论文分组，每篇写编号、标题（`title` 是 TRACE 从第 1 页猜的，看起来不对时用文件名）、
+          起草几条、通过几条、被拒几条及原因；
+        - 写了 `no_findings` 的论文，各用一句话说明为什么没有可用的发现；
+        - 怎么填 `decision` 列（`accept` / `reject`，留空表示未决定；引文列不要改），以及用 Excel 保存时选
+          “另存为 → CSV UTF-8（逗号分隔）”；
+        - 有 `waiting` / `not_drafted_later` 时，说还剩哪几篇没起草，回复“继续”就接着做。
+        **本轮结束。**
+     6. 用户说“继续”（还有没起草的论文）：调用 `evidence_digests(project_id)`，它把下一批（最多 20 篇）没起草的论文的
+        摘要写进工作区，再照第 2–5 步做；审阅表重新生成时会包含之前通过、还没导入的条目。
+  2. **第二轮：用户上传填好的审阅表。** `evidence_accept(project_id, sheet_file=<路径>)`：TRACE 先对照原文重新核对
+     每条 `accept` 的行，任何一行有问题就整张表都不导入，把 `problems` 逐条转告用户，不要自己改表再导入；
+     导入成功后转告导入了哪些卡，然后调用 `evidence_preview`（见下），并说明 `undo` 可以撤销：它是 `remove_evidence`，
+     只删这张表加入的卡，之前或之后加入的卡不受影响，原来没有卡的项目会回到没有卡。用户要撤销时就调用返回的 `undo`。
+     返回里有 `restored_cells` 时，用一句话告诉用户：表是按普通 CSV 保存的，部分字符被换成了“?”，TRACE 已按原表恢复，
+     下次请存为 CSV UTF-8。
+     - 撤销后想恢复、或研究者改好表**重新上传**时：直接对上传的表调用 `evidence_accept`，**不要**先调用
+       `evidence_check_drafts`（导入时 TRACE 会对照原文重新核对每条 `accept` 的行）。
+     - 只有要**重新生成审阅表**（`evidence_review_sheet`）时，才先用原来的草稿文件再调用一次 `evidence_check_drafts`
+       （不然撤销前已在项目里的卡仍按“重复”算，不会进表）。
+  - 从论文起草的卡**不能**用 `import_evidence` 直接导入（那会绕过研究者审阅），只能走审阅表和 `evidence_accept`。
+  - 一条消息最多起草 20 篇（`evidence_add_papers` / `evidence_digests` 一次只给 20 篇的摘要）；更多的论文分几条消息做，
+    不要在一条消息里连续调用 `evidence_digests` 把所有论文都读完。
+  - 用户说“继续上次的证据卡”时，先调用 `evidence_status`，看论文（`not_drafted` 是还没起草的编号）、草稿、
+    审阅表进行到哪一步，再接着做。
+- **导入后看智能体读到哪些卡**：智能体每次 ask 只读得分最高的少数几张卡（默认 5 张，每张只保留前 400 字符），新导入的卡
   不一定会被读到；导入后调用 `evidence_preview`，它列出智能体实际会读到的卡（含截断后的原文）、每张没被读到的卡的原因，
   以及 `warnings`（例如两张卡 summary 相同占两个名额），把 `warnings` 转告用户，不要凭猜测回答。
 - **证据选择方式**：项目设置 `evidence_selection` 默认 `score`（按得分排）；改成 `per_variable`
@@ -329,7 +384,8 @@ agentic 模式的每条推荐带 `relation_to_measured`（由代码算出）：`
 TRACE Lab 服务是所有用户共用的：`list_projects` 能看到所有项目，每个项目带 `owner`（创建或导入它的用户），
 `yours` 为 true 表示是当前用户自己的。读取（摘要、推荐、观测、证据、trace）不受限制；会改动项目的工具
 （`ask_recommendations`、`tell_results`、`import_observations`、`update_project_config`、`add_descriptor_table`、
-`import_evidence`、`reset_project`、`unregister_project`、带 `overwrite` 的 `create_project`）遇到别人的项目会拒绝并
+`import_evidence`、`remove_evidence`、`reset_project`、`unregister_project`、带 `overwrite` 的 `create_project`，以及从论文起草证据卡的
+`evidence_add_papers`、`evidence_check_drafts`、`evidence_review_sheet`、`evidence_accept`）遇到别人的项目会拒绝并
 说明属于谁。这时把项目属于谁告诉用户，问是否仍要修改；只有用户明确同意后，才带 `others_project_ok: true`
 再调用一次。`owner` 为 `unknown` 的是记录所有者之前建的旧项目，不受限制，但重置、覆盖前同样要先和用户确认。
 
@@ -363,6 +419,14 @@ TRACE 服务器自带的共享 key。`ask_recommendations`、`tell_results` 的�
 - `update_project_config`：修改项目设置（如改成 `chunked_gp`），不用重建项目。
 - `add_descriptor_table`：给已有项目的某个变量补一张描述符表（每个选项一行）。
 - `import_evidence`：导入证据卡（上传的文件用 `file`；严格校验；返回 `snapshot_file` 和撤销命令 `undo`）。
+- `remove_evidence`：按 `card_id` 删除证据卡（只删这几张，可删到一张不剩；返回 `removed_cards_file` 和放回用的 `undo`）。
+- `evidence_add_papers`：从论文起草证据卡第 1 步，上传 PDF（一次最多 40 个），给每篇编号，前 20 篇没起草的论文的摘要和 `context.json` 写进工作区。
+- `evidence_digests`：写下一批（最多 20 篇）没起草的论文的摘要，用户说“继续”时用；也可以指定编号重新起草某几篇。
+- `evidence_page`：读某篇论文某一页的全部表格行和句子，摘要里写着 `see: evidence_page P2 3` 时用。
+- `evidence_check_drafts`：第 2 步，核对草稿文件里的每条发现（引文、数字、变量名），并列出这一轮漏写的论文。
+- `evidence_review_sheet`：第 3 步，生成审阅表 CSV 供下载，研究者填 `decision` 列。
+- `evidence_accept`：第 4 步，导入审阅表里标了 `accept` 的行（先重新核对；返回 `undo`，即只删这张表加入的卡的 `remove_evidence`）。
+- `evidence_status`：从论文起草证据卡的进度，接着上次做时先调用。
 
 ## Trace 查看
 

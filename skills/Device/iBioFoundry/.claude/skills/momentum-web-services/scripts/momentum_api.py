@@ -6,7 +6,32 @@ import sys
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
+from pathlib import Path
 from xml.sax.saxutils import escape
+
+
+try:
+    from dotenv import load_dotenv
+except ImportError:  # python-dotenv 可选；直接用环境变量时不需要它
+    load_dotenv = None
+
+
+def load_device_env() -> None:
+    """口令放在设备目录的 .env（`skills/Device/iBioFoundry/.env`），技能目录和 skills 目录下的
+    .env 也认，先找到的那份优先（和 XmartChem 的 load_device_env 一致）。load_dotenv 不覆盖已有
+    的环境变量，所以服务器环境变量仍然优先。"""
+    if load_dotenv is None:
+        return
+    here = Path(__file__).resolve()
+    # parents: [0] scripts, [1] 本技能, [2] skills, [3] .claude/.agents, [4] 设备目录
+    for candidate in (here.parents[1], here.parents[2], here.parents[4]):
+        env_path = candidate / ".env"
+        if env_path.is_file():
+            load_dotenv(env_path)
+
+
+load_device_env()
+
 
 
 def build_opener(scheme):
@@ -118,8 +143,13 @@ def main():
 
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--host", required=True)
-    common.add_argument("--username", default="operator")
-    common.add_argument("--password", default=os.environ.get("MOMENTUM_PASSWORD"))
+    # 站点就一个账号，和 momentum-import-process 走 SSH 用的是同一个。
+    common.add_argument("--username", default=os.environ.get("IB_MOMENTUM_SSH_USERNAME") or "admin")
+    common.add_argument(
+        "--password",
+        # 站点就一个口令，和 momentum-import-process 用的是同一个。
+        default=os.environ.get("IB_MOMENTUM_SSH_PASSWORD"),
+    )
     common.add_argument("--scheme", default="https", choices=["https", "http"])
     common.add_argument("--port", type=int, default=443)
 
@@ -141,7 +171,10 @@ def main():
 
     args = parser.parse_args()
     if not args.password:
-        parser.error("no Momentum password: set MOMENTUM_PASSWORD or pass --password")
+        parser.error(
+            "no Momentum password: set IB_MOMENTUM_SSH_PASSWORD in"
+            " skills/Device/iBioFoundry/.env or in the server environment, or pass --password"
+        )
     base_url = f"{args.scheme}://{args.host}:{args.port}"
     opener = build_opener(args.scheme)
 

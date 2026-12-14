@@ -82,7 +82,7 @@ description: Generate the three chained Momentum DSL txt scripts for the 96-muta
 6. 容器合法性、`Acquire`、`set ... Status` 以 `../container-and-status-rules/SKILL.md` 为准。
 7. 并行块、设备锁、`wait_until`、`AddWork` 的写法以
    `../script-assembler/instructions/control-flow.md` 为准。
-8. 固定的 `runtime/devices/pools/variables` 以 `../script-assembler/SKILL.md` 为准。
+8. 固定的 `runtime/devices/pools/variables` 以 `../script-assembler/SKILL.md` 为准。`devices` 里 `FreedomEVO` 的 `UserName`/`UserPass` 生成时留空，由 `momentum-import-process` 在上传前从设备 `.env` 补上：空着是对的，不要手填，也不要因为它是空的停下来确认。
 9. 用 `scripts/generate_script.py` 生成脚本。
 
 ## Command

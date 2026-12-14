@@ -60,7 +60,7 @@ description: 'Generate the three chained Momentum DSL txt scripts for the 96-mut
 `02_LYY_PCR_plate_1`。两者的现场交接机制无法仅从脚本确定，不要声称它们必然是同一块板。
 第二份中 `02_LYY_PCR_Plate_3` 与 `02_LYY_PCR_plate_3` 及 `Status`/`status` 的原始拼写也要逐处保留。
 第二份的 `02_LYY_cell_plate1` 状态为 `Revive_plate`，第三份按 `New` 获取同名容器；具体实物交接须由实验员确认。
-生成后的参考校验不能放行这些标识或状态拼写变更。
+生成后的参考校验不能放行这些标识或状态拼写变更。原件里 `FreedomEVO` 的 `UserName`/`UserPass` 同样留空，不要把口令补回原件。
 
 ## Workflow
 
@@ -74,7 +74,7 @@ description: 'Generate the three chained Momentum DSL txt scripts for the 96-mut
 6. 容器合法性、`Acquire`、`set ... Status` 以 `../container-and-status-rules/SKILL.md` 为准。
 7. 并行块、设备锁、`wait_until`、`AddWork` 的写法以
    `../script-assembler/instructions/control-flow.md` 为准。
-8. 固定的 `runtime/devices/pools/variables` 以 `../script-assembler/SKILL.md` 为准。
+8. 固定的 `runtime/devices/pools/variables` 以 `../script-assembler/SKILL.md` 为准。`devices` 里 `FreedomEVO` 的 `UserName`/`UserPass` 生成时留空，由 `momentum-import-process` 在上传前从设备 `.env` 补上：空着是对的，不要手填，也不要因为它是空的停下来确认。
 9. 用 `scripts/generate_script.py` 生成脚本。默认规模交付前必须运行下方参考校验；失败时停止交付并报告差异，不得称为模板一致。缩减规模属于用户指定的改动，须单独说明并核查，其结果不等同于原始模板。
 
 ## Command

@@ -1,0 +1,29 @@
+{
+  "id": "metal-complex",
+  "order": 5,
+  "name": "金属络合物发现智能体",
+  "description": "融合CCDC数据库与自动合成系统，实现从理论预测到单晶解析的一体化定向设计流程。",
+  "homeDevices": [],
+  "devices": ["XmartChem"],
+  "skills": [],
+  "tools": ["scitoolagent-mat", "tooluniverse-chemistry-tools"],
+  "defaultLargeTools": ["chemistry-databases", "scitoolagent-chem", "literature-bibliometric-search"],
+  "starters": [
+    "我想设计一个具有……性质的金属配合物，请给出配体和金属的候选",
+    "帮我检索这类配合物的已知结构和性质数据",
+    "评估这个配体的合成可及性并给出合成路线思路"
+  ],
+  "guide": {
+    "title": "如何与 {name} 交互？",
+    "steps": [
+      {"title": "1. 说明目标性质", "body": "描述希望配合物具备的性质或用途，例如催化活性、发光、磁性、气体吸附，以及对金属、配体、价态的限制。"},
+      {"title": "2. 得到候选", "body": "智能体给出金属与配体的候选组合，并说明每个候选的依据来自文献、数据库还是推断。"},
+      {"title": "3. 核对数据", "body": "用化学数据库核对结构、性质和已知文献，标出哪些信息已查证、哪些待核对。"},
+      {"title": "4. 合成与验证建议", "body": "评估合成可及性和风险，给出合成路线思路和验证实验（含单晶培养与表征）的建议，写成方案文档。"}
+    ],
+    "tips": [
+      "目前没有接入 CCDC 晶体结构数据库，智能体不会声称查过它；晶体数据以用户提供的文件和公开数据库为准。",
+      "本智能体只做设计与方案，不操作合成装置。"
+    ]
+  }
+}

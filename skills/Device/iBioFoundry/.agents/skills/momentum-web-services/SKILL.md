@@ -10,6 +10,13 @@ Use the bundled script for every API call instead of rebuilding requests by hand
 
 ## Workflow
 
+This skill is only for a request the user makes themselves: launch a named process, read the work
+queue, or look up one work unit. It is never a follow-up to an import and never a way to check that an
+import worked — an import that reported `completed` with `exitCode = 0` is already finished and needs
+nothing from here. The station at `100.65.75.32` runs Momentum as a desktop application with no Web
+Services listener, so these calls are refused there; report that and stop rather than retrying or
+looking for another route.
+
 1. Parse the user's request.
 2. Extract the target host IP.
 3. Decide the action:
@@ -22,7 +29,7 @@ Use the bundled script for every API call instead of rebuilding requests by hand
 ## Defaults
 
 - Use `https` on port `443` unless the user explicitly overrides it.
-- Use the Momentum username `operator` unless the user supplies different Momentum credentials. The script reads the password from the `MOMENTUM_PASSWORD` environment variable; pass `--password` only when the user gives one, and never write the password into files.
+- Use the station's Momentum username `admin` (`IB_MOMENTUM_SSH_USERNAME`) unless the user supplies different Momentum credentials. The password is the station's one password, `IB_MOMENTUM_SSH_PASSWORD`, which the script reads from the device directory's `.env` (`skills/Device/iBioFoundry/.env`, an administrator's file that is never committed) or from the server environment. Pass `--password` only when the user gives one, and never write the password into files.
 - Expect a self-signed certificate and disable certificate verification in the bundled script.
 - Disable proxies for the request path. This environment may expose a broken HTTPS proxy that blocks direct calls to the target host.
 
@@ -33,7 +40,7 @@ Run the bundled script with the `worklist` action.
 Example:
 
 ```powershell
-conda run -n skills-env python C:\Users\34209\.codex\skills\momentum-web-services\scripts\momentum_api.py worklist --host 100.65.75.32 --username operator --process-name Single_Plate_Enzyme_Assay
+conda run -n skills-env python C:\Users\34209\.codex\skills\momentum-web-services\scripts\momentum_api.py worklist --host 100.65.75.32 --username admin --process-name Single_Plate_Enzyme_Assay
 ```
 
 Use these launch rules:
@@ -50,7 +57,7 @@ Run the bundled script with the `workqueue` action.
 Example:
 
 ```powershell
-conda run -n skills-env python C:\Users\34209\.codex\skills\momentum-web-services\scripts\momentum_api.py workqueue --host 100.65.75.32 --username operator
+conda run -n skills-env python C:\Users\34209\.codex\skills\momentum-web-services\scripts\momentum_api.py workqueue --host 100.65.75.32 --username admin
 ```
 
 ## Check Queue Status By Work Unit Id
@@ -60,7 +67,7 @@ Run the bundled script with the `workqueue-id` action.
 Example:
 
 ```powershell
-conda run -n skills-env python C:\Users\34209\.codex\skills\momentum-web-services\scripts\momentum_api.py workqueue-id --host 100.65.75.32 --username operator --workunit-id db600535-881f-408c-8be9-d0e0fc4a01ed
+conda run -n skills-env python C:\Users\34209\.codex\skills\momentum-web-services\scripts\momentum_api.py workqueue-id --host 100.65.75.32 --username admin --workunit-id db600535-881f-408c-8be9-d0e0fc4a01ed
 ```
 
 Use this when the user asks about a specific submitted item rather than the whole queue.

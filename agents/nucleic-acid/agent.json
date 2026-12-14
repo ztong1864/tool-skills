@@ -1,0 +1,53 @@
+{
+  "id": "nucleic-acid",
+  "order": 2,
+  "name": "小分子药物发现智能体",
+  "description": "融合小分子靶向设计与活性筛选，实现面向特定疾病靶点的药物快速发现与结构优化。",
+  "homeDevices": ["Oasis"],
+  "devices": ["Oasis"],
+  "skills": [
+    "oasis-ontology",
+    "oasis-workflow-category-label",
+    "oasis-sub-workflow",
+    "oasis-work-flow-need-material-type-mode",
+    "oasis-order-code",
+    "oasis-empty-location-by-type",
+    "oasis-material-and-in-by-location",
+    "oasis-pre-distribute-sample",
+    "oasis-order-progess",
+    "oasis-order-progess-only-step",
+    "oasis-start",
+    "oasis-reset-location",
+    "oasis-document-download",
+    "hci-image-analysis",
+    "imagej-analyzer",
+    "admet-prediction",
+    "druglikeness-assessment",
+    "combination-efficacy-prediction",
+    "drug-feedback-optimization",
+    "primekg-cgi-drug-effect-prediction",
+    "primekg-drug-recommendation",
+    "autoresearch-core"
+  ],
+  "tools": ["scigraph"],
+  "defaultLargeTools": ["chemistry-databases", "scitoolagent-chem"],
+  "starters": [
+    "针对……疾病，推荐候选药物并按适应症排序",
+    "帮我评估这几个分子的类药性和 ADMET 性质",
+    "我要新建一个高内涵成像实验，先帮我对齐流程和参数"
+  ],
+  "guide": {
+    "title": "如何与 {name} 交互？",
+    "steps": [
+      {"title": "1. 提出实验目标", "body": "清楚描述本次实验要解决的问题，例如实验目的、研究对象、检测方式、需要比较的条件，以及预期得到的结果。如果是新建实验，建议同时说明实验类型、样品来源、是否需要加药、成像或结果分析。"},
+      {"title": "2. 补充关键信息", "body": "根据实验需要，补充流程名称、分组设计、板图、药物或试剂信息、浓度、时间、对照组设置以及已有实验限制。如果已经有明确的 workflow、子流程或历史实验，也可以一并提供，方便智能体更快定位。"},
+      {"title": "3. 确认实验流程与参数", "body": "智能体会先对齐当前实验所属的流程和子流程，再读取步骤参数，并整理出本次实验需要确认的内容。这一步通常需要重点核对实验步骤顺序、协议名称、等待时间、方法参数以及可编辑字段是否符合本次实验设计。"},
+      {"title": "4. 确认材料与资源准备", "body": "如果实验涉及样品、试剂或耗材，智能体会进一步判断需要哪些材料类型，并协助完成库位分配、入库绑定和实验关联。在启动实验前，需要确认样品、试剂、耗材、板位和实验记录之间的关系是否完整，确保实验资源准备正确。"},
+      {"title": "5. 提交实验并推进步骤", "body": "确认无误后，智能体会协助创建实验记录、保存初始实验进度，并根据执行情况推进后续步骤。如果实验包含多个阶段，例如加药、孵育、染色、成像或数据下载，智能体会按照流程顺序逐步组织执行。"},
+      {"title": "6. 查看结果并继续分析", "body": "实验完成后，可以继续让智能体帮助下载远程结果文件、整理图像和数据，并进行后续分析。例如在高内涵成像实验中，智能体可以协助提取图像、统计指标、比较不同处理组差异，并输出结果汇总与排序结论。"}
+    ],
+    "tips": [
+      "没有开通 Oasis 装置的账号可以使用候选药物排序、类药性和 ADMET 预测、图像分析等计算功能，但不能创建或启动 Oasis 实验。"
+    ]
+  }
+}

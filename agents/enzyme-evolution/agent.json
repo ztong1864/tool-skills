@@ -1,0 +1,46 @@
+{
+  "id": "enzyme-evolution",
+  "order": 3,
+  "name": "工业酶定向进化智能体",
+  "description": "以蛋白语言模型为内核，对接自动化生物制造平台，实现智能化蛋白质突变筛选与进化。",
+  "homeDevices": ["iBioFoundry"],
+  "devices": ["iBioFoundry"],
+  "skills": [
+    "enzyme-mutation-recommender",
+    "esm-directed-evolution",
+    "dh5a-plasmid-construction",
+    "ecoli-96-mutant-construction-detection",
+    "process-flow-planner",
+    "script-assembler",
+    "IB-machine-operation",
+    "device-operation-library",
+    "container-and-status-rules",
+    "process-visualizer",
+    "momentum-import-process",
+    "momentum-web-services",
+    "reference-script-skill-miner"
+  ],
+  "tools": ["proengagent"],
+  "defaultLargeTools": ["protein-structure-databases", "literature-bibliometric-search", "scitoolagent-bio"],
+  "starters": [
+    "我有一条酶的序列，请推荐值得突变的位点",
+    "用 ESM 给这几个位点的氨基酸替换打分",
+    "帮我生成 96 突变体构建与检测的 Momentum 脚本"
+  ],
+  "guide": {
+    "title": "如何与 {name} 交互？",
+    "steps": [
+      {"title": "1. 提出实验目标", "body": "描述你希望完成的实验任务，例如质粒构建、PCR 扩增、单板酶活检测、微孔板转移、振荡培养等。最好同时说明实验对象、板型、样本数量、反应体系、温度、时间、检测方式。"},
+      {"title": "2. 补充参考信息", "body": "上传或粘贴实验 SOP、历史脚本、设备限制、试剂表、耗材信息、孔位布局、加样体积、培养条件、检测协议等。智能体会根据这些信息匹配已有实验类型，并判断是否需要你补充关键参数。"},
+      {"title": "3. 核对实验方案", "body": "智能体会把自然语言目标拆解成实验阶段、设备动作、容器/耗材、Acquire 条件和最终状态标记。你需要检查推荐流程是否符合真实实验逻辑，尤其是板子、枪头、反应条件、孵育/检测顺序是否正确。"},
+      {"title": "4. 生成实验脚本", "body": "确认方案后，智能体会生成完整 Momentum DSL .txt 脚本。脚本包含 runtime、devices、pools、variables，以及按实验目标生成的 process。文件名会使用 foundry_<实验名>_<时间戳>.txt 格式，避免导入时重名。"},
+      {"title": "5. 校验脚本内容", "body": "生成后会检查脚本结构、process 命名、设备动作来源、容器合法性、状态更新、特殊设备约束等。例如酶标仪流程需要配套旋转步骤，离心流程需要考虑平衡板，耗材使用后需要正确更新状态。"},
+      {"title": "6. 导入实验脚本", "body": "脚本确认无误后，智能体可将 .txt 文件上传到目标 Momentum 主机，并通过目标机桌面代理导入。"},
+      {"title": "7. 启动实验流程", "body": "脚本导入成功后，智能体通过 Momentum Web Services 创建 worklist 并启动实验流程。默认会按已验证的 API 格式提交任务，并返回接口状态和响应结果。"},
+      {"title": "8. 实验结果反馈", "body": "实验完成后，通过将实验现象、仪器读数、失败孔位、异常报警、产物检测结果或人工观察记录反馈给智能体，智能体会结合原始实验目标、脚本流程和运行状态，为下一轮实验优化提供修改建议。"}
+    ],
+    "tips": [
+      "没有开通 iBioFoundry 装置的账号可以做突变位点推荐（序列分析）和脚本设计，但不能导入脚本或启动 Momentum 流程。"
+    ]
+  }
+}

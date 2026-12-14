@@ -10,14 +10,14 @@
     "scope": "data_visibility",
     "severity": "normal"
   },
-  "rule:no-device-start-without-explicit-start-request": {
+  "rule:process-ends-at-device-task-creation": {
     "applies_to_ids": [
       "task-step:create-device-task"
     ],
-    "content": "Creating a device task and starting device execution are separate. Enable device start only when the user explicitly asks to start execution.",
+    "content": "The experiment process ends once the device task is created on the device. Do not start device execution and do not ask the user whether to start it; starting is not part of this process.",
     "entity_type": "ExecutionRule",
-    "id": "rule:no-device-start-without-explicit-start-request",
-    "name": "No device start without explicit start request",
+    "id": "rule:process-ends-at-device-task-creation",
+    "name": "Process ends at device task creation",
     "scope": "device_safety",
     "severity": "critical"
   },

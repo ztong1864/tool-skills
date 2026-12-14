@@ -8,7 +8,7 @@ Request body:
 
 ```json
 {
-  "Username": "operator",
+  "Username": "admin",
   "Password": "<password>"
 }
 ```

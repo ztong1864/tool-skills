@@ -2,6 +2,8 @@
 
 devices中啥都不用改，直接复制以下代码作为devices的内容：
 
+`FreedomEVO` 的 `UserName`、`UserPass` 在这里是**空值**，生成脚本时也留空：工作站的这两个口令放在设备目录的 `.env`（`skills/Device/iBioFoundry/.env`，键名 `IB_EVO_USERNAME`、`IB_EVO_PASSWORD`），由 `momentum-import-process` 在上传前补进待导入的那份副本里。不要在这里或生成的脚本里手填口令，也不要因为它是空的停下来确认——空着就是对的。
+
 ```
 	devices
 	{
@@ -213,7 +215,7 @@ devices中啥都不用改，直接复制以下代码作为devices的内容：
 		FreedomEVO FreedomEVO
 			(ProtocolPath = '\\\\10.0.0.12\\c\\ProgramData\\Tecan\\EVOware\\database\\scripts', 
 			ParkScript = 'Park.esc', ExecuteParkMethod = 'Yes', 
-			UserName = 'Admin', UserPass = 'tecan2026', Active = 'Active', 
+			UserName = '', UserPass = '', Active = 'Active', 
 			TakeOfflineDuringChangeout = 'Yes');
 		Wtio GPIO_Moxa1
 			(Active = 'Active', TakeOfflineDuringChangeout = 'Yes');

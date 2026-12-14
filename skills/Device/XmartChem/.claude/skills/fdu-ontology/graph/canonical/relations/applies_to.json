@@ -5,9 +5,9 @@
     "relation_type": "appliesTo",
     "to": "artifact:constraint-json"
   },
-  "rule:no-device-start-without-explicit-start-request--appliesTo--task-step:create-device-task": {
-    "from": "rule:no-device-start-without-explicit-start-request",
-    "id": "rule:no-device-start-without-explicit-start-request--appliesTo--task-step:create-device-task",
+  "rule:process-ends-at-device-task-creation--appliesTo--task-step:create-device-task": {
+    "from": "rule:process-ends-at-device-task-creation",
+    "id": "rule:process-ends-at-device-task-creation--appliesTo--task-step:create-device-task",
     "relation_type": "appliesTo",
     "to": "task-step:create-device-task"
   },

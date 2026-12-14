@@ -1,0 +1,58 @@
+{
+  "id": "allene-reaction",
+  "order": 1,
+  "name": "联烯反应条件优化智能体",
+  "description": "专注于联烯反应的知识增强具身智能体，实现从条件推荐到结果评估反馈的自主闭环",
+  "homeDevices": ["XmartChem", "XtalPi"],
+  "devices": ["XmartChem", "XtalPi"],
+  "skills": [
+    "constraint-parser",
+    "literature-experiment-recommender",
+    "chem-info-extractor",
+    "bo-optimizer",
+    "chemical-amount-calculator",
+    "experiment-step-generator",
+    "fdu-experiment-plan",
+    "fdu-risk-review",
+    "fdu-step-json",
+    "fdu-add-liquid-json",
+    "fdu-add-solid-json",
+    "fdu-reaction-control-json",
+    "fdu-filter-json",
+    "fdu-high-filter-json",
+    "fdu-multi-step-json",
+    "fdu-resource-verify",
+    "fdu-unit-orchestration-json",
+    "fdu-device-run",
+    "fdu-execution-monitoring",
+    "fdu-spectrum-analysis",
+    "fdu-report-fetch",
+    "fdu-ontology",
+    "experiment-skills-ctrl"
+  ],
+  "tools": [],
+  "defaultLargeTools": ["scitoolagent-chem", "scp-chem-reaction-calc", "chemistry-databases", "literature-bibliometric-search"],
+  "starters": [
+    "我想优化联烯反应的收率，底物是……，请帮我整理实验约束",
+    "我上传了几篇联烯反应的文献，请根据它们推荐一批实验条件",
+    "帮我把确认过的推荐条件换算成每种物质的投料量"
+  ],
+  "guide": {
+    "title": "如何与 {name} 交互？",
+    "steps": [
+      {"title": "1. 提出实验目标", "body": "描述要完成的实验目的、反应空间和关键约束，例如底物、试剂、溶剂、当量、用量、温度和时间。"},
+      {"title": "2. 补充参考信息", "body": "上传文献、候选空间表格、已有实验结果或特殊限制，智能体会据此整理实验条件并生成候选方案。"},
+      {"title": "3. 核对推荐方案", "body": "检查智能体给出的候选条件是否符合研究目标，确认哪些组合继续进入后续投料量换算和实验方案生成。"},
+      {"title": "4. 确认投料与步骤", "body": "核对每种物质的质量、体积、单位和当量，确认实验步骤顺序、反应条件和后处理逻辑是否正确。"},
+      {"title": "5. 审查设备协议", "body": "创建任务前，重点检查资源位置、目标孔位、加料量、反应条件、过滤或取样动作是否与实验方案一致。"},
+      {"title": "6. 提交并监控状态", "body": "明确确认后，智能体才会创建设备任务；任务创建后可按需查看运行状态、通知、故障和告警。"}
+    ],
+    "tips": [
+      "信息越结构化，生成结果越稳定。",
+      "每个确认点都需要明确回复是否继续。",
+      "发现用量、步骤、资源或设备动作不合理时，应先修改再推进。",
+      "智能体只在确认后创建设备任务，不会自动跳过关键检查。",
+      "账号没有开通 XmartChem / XtalPi 装置时，智能体只做到实验方案文档，不会提交设备任务。"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: trace-collab
-description: 操作 TRACE Lab 闭环实验推荐工作流：创建/查询/检查项目（一次上传设计空间、描述符表、历史实验、证据卡，全有或全无）、导入已有项目（文件夹、zip 或上传的项目文件，连同历史推荐批次和 trace）、修改项目设置、补充描述符表、导入证据卡、生成候选推荐（ask）、提交实验结果（tell）、查看推荐/观测/证据/决策 trace，以及重置项目运行状态。
+description: 操作 TRACE Lab 闭环实验推荐工作流：创建/查询/检查项目（一次上传设计空间、描述符表、历史实验、证据卡，全有或全无）、导入已有项目（文件夹、zip 或上传的项目文件，连同历史推荐批次和 trace）、修改项目设置、补充描述符表、导入证据卡、从论文 PDF 起草证据卡（逐条核对后生成审阅表，研究者标注后导入）、生成候选推荐（ask）、提交实验结果（tell）、查看推荐/观测/证据/决策 trace，以及重置项目运行状态。
 ---
 
 # trace-collab (local/in-process tool)
@@ -17,13 +17,39 @@ its own tool call, returning structured JSON directly. Design-space, historical-
 and result rows can be passed either as JSON or as raw CSV text (parsed server-side), so an
 uploaded CSV can be forwarded as-is instead of being retyped as JSON.
 
-Tools (19): `health`, `list_projects`, `project_summary`, `create_project`, `import_project`, `unregister_project`,
+Tools (27): `health`, `list_projects`, `project_summary`, `create_project`, `import_project`, `unregister_project`,
 `import_observations`,
 `ask_recommendations`, `tell_results`, `get_recommendations`, `get_observations`, `get_evidence`,
 `evidence_preview`, `get_trace`, `reset_project`, plus `check_project` (errors/warnings/facts), `update_project_config`
 (change planner, seed, batch size, controller mode without recreating the project),
-`add_descriptor_table` (per-option numeric table for one variable, explicit aliases only) and
-`import_evidence` (strictly validated evidence cards).
+`add_descriptor_table` (per-option numeric table for one variable, explicit aliases only),
+`import_evidence` (strictly validated evidence cards), `remove_evidence` (by card_id, the undo of an import or an
+accepted sheet), and the evidence-from-papers steps `evidence_add_papers`, `evidence_digests`, `evidence_page`,
+`evidence_check_drafts`, `evidence_review_sheet`, `evidence_accept`, `evidence_status`.
+
+Evidence cards from papers (TRACE's `/evidence/papers`, `/digests`, `/page`, `/drafts`, `/sheet`, `/accept`, `/work`):
+`evidence_add_papers` sends uploaded PDFs (one request each, at most 40 per call, 20 MB each; a file that is not a PDF
+fails alone) and gets back each paper's label (P1, P2, ... per project), guessed title and status; scanned PDFs come
+back `needs_ocr` (no OCR), a paper added before comes back `already_added`. For up to 20 papers not drafted yet it writes
+the project's `context.json` and their digests into `workspace/<device>/<user>/trace_evidence/<project_id>/digests/`
+(4 papers / ~24k characters per file, each file headed by the quoting rules). A digest is TRACE's ~9000-character view
+of a paper: abstract, tables rebuilt one row per line (cells joined by " | ") with their notes, and the condition / yield
+sentences, all with `[pN]` / `[pN row]` / `[pN note]` prefixes; TRACE checks quotes against the same row text. Papers past
+20 come back as `waiting` for the next chat message, where `evidence_digests` (default: the ready papers with no line in
+any drafts file; or named labels) writes the next digests. `evidence_page` returns every row and sentence of one page
+for what a digest leaves out. The model drafts findings into the round's `drafts_file` by the skill's
+`references/evidence-drafting.md` (a paper with nothing for the project gets one `no_findings` line); the papers of each
+round are kept in `rounds/<drafts file>.json`. `evidence_check_drafts` sends that file and returns the check (counts,
+each rejected draft with its errors and TRACE's `Why:` hint, the no-findings papers, `left_out_this_round` = papers of
+the round with no line yet, `not_drafted_later`). `evidence_review_sheet` writes the review sheet CSV
+(UTF-8 with BOM) into the same folder and lists it in `written_files`, which the backend offers as a download.
+`evidence_accept` reads the filled sheet (UTF-8 or GB18030) and imports only the rows marked `accept` after TRACE
+re-checked them; any problem row stops the whole import. Its `undo` is `remove_evidence` with exactly the `card_ids` the
+sheet added (TRACE's `/evidence/remove`): cards added before or since stay, and a project that had no cards goes back to
+none -- also the way to build a project's cards from papers alone and start a round over. A sheet saved with Excel's plain
+"CSV" (GBK on Chinese Windows) has '?' for characters such as ﬀ, ∼, −; TRACE puts them back from the sheet it built
+(`restored_cells`, passed on with an `encoding_note`), and the fill instructions ask for CSV UTF-8. `evidence_status`
+shows progress (each paper's `drafting` state and `not_drafted`). TRACE needs `pdftotext` (poppler).
 
 `create_project` uploads the design space, descriptor tables, historical observations and evidence
 cards in one all-or-nothing request. `ask_recommendations` uses the project's own `controller_mode`
@@ -47,13 +73,16 @@ Uploaded files are read by the tool itself: `create_project` (`design_records_fi
 `add_descriptor_table` and `import_evidence` (`file`) take the absolute path from the upload note, restricted to the
 user's uploads/workspace (and `TRACE_IMPORT_ALLOWED_ROOTS`), UTF-8 or GB18030, at most 20 MB. A model copying a file
 into a text argument can rewrite it (it once imported made-up evidence cards), so the text arguments are only for
-data typed in the chat. `import_evidence` saves the current cards to `trace_projects/_evidence_snapshots/` first and
-returns `snapshot_file` plus an `undo` call.
+data typed in the chat. `import_evidence` saves the current cards (every card, every field: TRACE's
+`/evidence?include_hidden=true`) to `trace_projects/_evidence_snapshots/` first and returns `snapshot_file` plus an
+`undo` call: `remove_evidence` for the cards it added (append, or a project that had no cards), else a replace import
+of the snapshot. `remove_evidence` saves the cards it removed there too (`removed_cards_file`, from TRACE's
+`removed_cards`); its `undo` appends them back.
 
 Owners: the TRACE service is shared, so all projects stay visible, with `owner`/`yours` in `list_projects` and
 `project_summary` (recorded in `data/trace_project_owners.json` by `create_project`/`import_project`). Tools that change
-a project (ask, tell, import_observations, update_project_config, add_descriptor_table, import_evidence, reset,
-unregister, create with overwrite) refuse another user's project until the user confirmed and the call passes
+a project (ask, tell, import_observations, update_project_config, add_descriptor_table, import_evidence,
+remove_evidence, the evidence-from-papers steps except evidence_status, reset, unregister, create with overwrite) refuse another user's project until the user confirmed and the call passes
 `others_project_ok: true`. Projects from before the record have owner `unknown` and are not restricted.
 
 Keys: `ask_recommendations` and `tell_results` send the chat user's OPENAI-API-KEY (设置 → 密钥管理) to TRACE as `llm`

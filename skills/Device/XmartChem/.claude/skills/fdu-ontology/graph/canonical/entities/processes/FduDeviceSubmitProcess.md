@@ -25,13 +25,12 @@ Required checkpoint:
 Relevant rules:
 
 - `rule:no-device-task-without-user-approval`
-- `rule:no-device-start-without-explicit-start-request`
+- `rule:process-ends-at-device-task-creation`
 - `rule:monitoring-is-read-only`
 
 Operational notes:
 
-- Creating a device task and starting execution are separate actions.
-- `fdu-device-run` defaults to task creation only.
-- Starting execution requires an explicit user request and must not be inferred from earlier confirmation.
+- The experiment process ends once the device task is created: `fdu-device-run` only calls `AddTask`.
+- Do not start execution and do not ask the user whether to start it; starting is not part of this process.
 - The submit result is evidence of API submission, not evidence that the experiment has already run.
 - After the task exists, `fdu-execution-monitoring` may continuously read task status and push alerts, but it must not control the device task.

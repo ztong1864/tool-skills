@@ -65,21 +65,3 @@ class DeviceAPIClient:
 
     def add_task(self, task_payload: Dict[str, Any]) -> Dict[str, Any]:
         return self.post("/api/AddTask", task_payload)
-
-    def start_task(
-        self,
-        task_id: int,
-        *,
-        skip_curr_taskunit: int = 1,
-        run_by_single_tube: int = 0,
-        quick_cap: int = 1,
-        use_tip_type: str = "",
-    ) -> Dict[str, Any]:
-        payload = {
-            "task_id": task_id,
-            "skip_curr_taskunit": skip_curr_taskunit,
-            "run_by_single_tube": run_by_single_tube,
-            "quick_cap": quick_cap,
-            "use_tip_type": use_tip_type,
-        }
-        return self.post("/api/StartTask", payload)

@@ -10,15 +10,37 @@ Use this skill after a Momentum experiment script `.txt` file has already been g
 
 ## Default Endpoints
 
-- B host: `100.65.75.32`
-- SSH account: `admin`
-- SSH password: `Admin`
+- B host: `IB_MOMENTUM_SSH_HOST` (defaults to `100.65.75.32`)
+- SSH account: `IB_MOMENTUM_SSH_USERNAME` (defaults to `admin`)
+- SSH password: `IB_MOMENTUM_SSH_PASSWORD` (no default; the bundled script stops and names the
+  variable when it is unset)
 - Default remote root: `D:\IB`
 - Recommended remote script directory: `<remote-root>\process_scripts`
 - Recommended queue import script: `<remote-root>\import-process.ps1`
 - Recommended job query script: `<remote-root>\get-import-process-job.ps1`
 - Default timeout: `120` seconds
 - Poll interval: `2` to `3` seconds
+
+## Station Credentials Live In The Device .env
+
+The station's credentials are not written into any script, and not into this document. They sit in
+the device directory's `.env` (`skills/Device/iBioFoundry/.env`, an administrator's file that is
+never committed), and the server environment overrides it:
+
+| Variable | Used for |
+|---|---|
+| `IB_EVO_USERNAME`, `IB_EVO_PASSWORD` | the `FreedomEVO` device entry inside a Momentum script |
+| `IB_MOMENTUM_SSH_HOST`, `IB_MOMENTUM_SSH_USERNAME`, `IB_MOMENTUM_SSH_PASSWORD` | reaching the B machine over SSH/SFTP |
+
+A generated Momentum script therefore carries `UserName = ''` and `UserPass = ''` in its
+`FreedomEVO` entry. **That is correct and expected.** The bundled script fills those two fields from
+the `.env` into a temporary copy and uploads that copy; the generated file in the mission's artifact
+directory stays empty, so neither the run's output nor the chat record holds a credential.
+
+So: do not fill those fields in by hand, do not ask the user or an administrator for the values, do
+not treat the empty fields or the filled upload as a problem, and do not pause or abandon the import
+over either. If a credential really is missing, the bundled script stops and names the variable —
+report that variable name and nothing else.
 
 ## Remote Root Override
 
@@ -71,37 +93,51 @@ When a job fails, inspect:
 - `exitCode`
 - `error`
 
+## A Finished Import Is The End Of The Job
+
+When every script's import job comes back with `status = completed` and `exitCode = 0`, the work this
+skill was asked for is **done**. Report each script's file name and `jobId`, say plainly that nothing
+has been started on the instrument, register the step as succeeded, and stop there.
+
+Do not take any further step to "confirm" or "verify" the import: no Momentum Web Services call, no
+work-queue query, no work-unit lookup, and above all no launching a process. The import job's own
+`completed` / `exitCode = 0` is the confirmation, and this station's Momentum answers no web API — the
+queue can only be seen on the B machine's own screen. Querying it is not a missing step; leaving it
+out is correct.
+
+Go further only when the user asks for it in a new instruction of their own.
+
 ## Bundled Script
 
-Prefer the bundled script for real uploads because it handles password SSH/SFTP, queue submission, and polling:
+Prefer the bundled script for real uploads because it fills the `FreedomEVO` credentials from the device `.env`, and handles password SSH/SFTP, queue submission, and polling:
 
-```powershell
-python .agents\skills\momentum-import-process\scripts\upload_and_import.py path\to\script.txt
+```bash
+python3 .claude/skills/momentum-import-process/scripts/upload_and_import.py path/to/script.txt
 ```
 
 Useful options:
 
-```powershell
-python .agents\skills\momentum-import-process\scripts\upload_and_import.py path\to\script.txt --timeout-seconds 180
-python .agents\skills\momentum-import-process\scripts\upload_and_import.py path\to\script.txt --poll-seconds 3
-python .agents\skills\momentum-import-process\scripts\upload_and_import.py path\to\script.txt --remote-name custom_name.txt
-python .agents\skills\momentum-import-process\scripts\upload_and_import.py path\to\script.txt --remote-root D:\AI_IB
-python .agents\skills\momentum-import-process\scripts\upload_and_import.py path\to\script.txt --dry-run
+```bash
+python3 .claude/skills/momentum-import-process/scripts/upload_and_import.py path/to/script.txt --timeout-seconds 180
+python3 .claude/skills/momentum-import-process/scripts/upload_and_import.py path/to/script.txt --poll-seconds 3
+python3 .claude/skills/momentum-import-process/scripts/upload_and_import.py path/to/script.txt --remote-name custom_name.txt
+python3 .claude/skills/momentum-import-process/scripts/upload_and_import.py path/to/script.txt --remote-root 'D:\AI_IB'
+python3 .claude/skills/momentum-import-process/scripts/upload_and_import.py path/to/script.txt --dry-run
 ```
 
-If `paramiko` is missing, run the script from an environment that already has `paramiko`, such as `skills-env`, or install it first.
+Run it with `python3` on the chat host, where `paramiko` and `python-dotenv` are already installed. `skills-env` is the A-machine Windows environment; use it only there, and install `paramiko` first if it is missing.
 
 ## Raw SSH Form
 
 Queue the import task after the file has already been uploaded to `<remote-root>\process_scripts\single_plate_enzyme_assay.txt`:
 
-```powershell
+```bash
 ssh admin@100.65.75.32 "powershell -ExecutionPolicy Bypass -File <remote-root>\import-process.ps1 -ScriptName single_plate_enzyme_assay.txt"
 ```
 
 Query the task state:
 
-```powershell
+```bash
 ssh admin@100.65.75.32 "powershell -ExecutionPolicy Bypass -File <remote-root>\get-import-process-job.ps1 -JobId <jobId>"
 ```
 
