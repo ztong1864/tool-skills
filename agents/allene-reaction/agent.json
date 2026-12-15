@@ -22,6 +22,7 @@
     "fdu-high-filter-json",
     "fdu-multi-step-json",
     "fdu-resource-verify",
+    "fdu-resource-fetch",
     "fdu-unit-orchestration-json",
     "fdu-device-run",
     "fdu-execution-monitoring",
