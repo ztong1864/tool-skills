@@ -72,6 +72,38 @@ class DeviceAPIClient:
         return self.post("/api/GetResourceInfo", payload)
 
 
+def find_resource_list(value: Any, depth: int = 0) -> Any:
+    """工具把平台的回答包在执行记录里（data.result.response.response…）：往里找第一个 resource_list。"""
+    if depth > 8 or not isinstance(value, dict):
+        return None
+    if isinstance(value.get("resource_list"), list):
+        return value["resource_list"]
+    for child in value.values():
+        found = find_resource_list(child, depth + 1)
+        if found is not None:
+            return found
+    return None
+
+
+def raw_from_tool_response(path: Path) -> Dict[str, Any]:
+    """读 scp-xmartchem 的 xmartchem.get_resources（submit_execution 带 save=true）存下的回答文件，还原成设备原始返回的形状。
+    工具报错、运行没有成功或里面没有资源列表时直接退出，不退回别的来源。"""
+    try:
+        answer = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        raise SystemExit(f"读不了工具回答文件：{path}（应是 submit_execution 带 save=true 存下的 JSON）。")
+    if not isinstance(answer, dict) or answer.get("ok") is not True:
+        error = (answer.get("error") if isinstance(answer, dict) else None) or {}
+        raise SystemExit(f"刷新资源快照失败：工具没有取到资源（{error.get('code', '未知错误')}）。")
+    record = answer.get("data") if isinstance(answer.get("data"), dict) else {}
+    if record.get("status") != "succeeded":
+        raise SystemExit(f"刷新资源快照失败：工具的运行状态是 {record.get('status')!r}，不是 succeeded。")
+    found = find_resource_list(record)
+    if found is None:
+        raise SystemExit("返回里没有资源列表（resource_list）。")
+    return {"code": 200, "resource_list": found, "via": "scp-xmartchem", "run_id": record.get("run_id")}
+
+
 def extract_resource_list(raw: Dict[str, Any]) -> List[Dict[str, Any]]:
     if isinstance(raw, dict) and isinstance(raw.get("resources"), list):
         return list(raw["resources"])
@@ -123,14 +155,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--resource-dir", default=str(KB_DIR),
                         help="资源快照写到这个目录（resource_info.json 和带时间戳的原始快照）；在 LabOntology 中用 "
                              "mission 的 artifacts 目录。默认是本技能的 KB/")
+    parser.add_argument("--from-tool-response", default=None,
+                        help="用 scp-xmartchem 的 xmartchem.get_resources（submit_execution 带 save=true）存下的回答文件（它的 saved_to）"
+                             "生成快照，不再自己登录设备")
     return parser
 
 
 def main() -> int:
     args = build_parser().parse_args()
-    client = DeviceAPIClient(*device_settings())
-    client.login()
-    raw = normalize_snapshot_timestamp(client.get_resource_info())
+    if args.from_tool_response:
+        response_path = Path(args.from_tool_response).expanduser().resolve()
+        if not response_path.is_file():
+            raise SystemExit(f"找不到工具回答文件：{response_path}")
+        raw = normalize_snapshot_timestamp(raw_from_tool_response(response_path))
+    else:
+        client = DeviceAPIClient(*device_settings())
+        client.login()
+        raw = normalize_snapshot_timestamp(client.get_resource_info())
 
     resource_dir = Path(args.resource_dir)
     resource_dir.mkdir(parents=True, exist_ok=True)

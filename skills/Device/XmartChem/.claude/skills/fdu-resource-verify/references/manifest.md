@@ -9,12 +9,12 @@
 当前实现按以下顺序工作：
 
 1. 校验工作流
-   - `scripts/fetch_resource_info.py` 刷新设备资源快照，并生成 `KB/resource_info.json`
+   - 刷新设备资源快照并生成 `KB/resource_info.json`：资源由 `scp-xmartchem` 工具的 `xmartchem.get_resources`（`save=true`）取得，`scripts/fetch_resource_info.py --from-tool-response <saved_to>` 把它变成快照
    - `scripts/verify_resources.py` 将 step JSON 与资源快照进行匹配，输出 `verification_result`
    - 如果校验发现资源缺失、数量不足或不可用，先判断是否是别名问题，不能直接提醒用户补资源
    - 别名判断以 `KB/resource_info.json` 为准：检测缺失资源是否存在同化学品不同名的情况；如果存在，先将输入 step JSON 中需要校验的化学名纠正为 `KB/resource_info.json` 中的名称，再重新执行校验
    - 如果纠正名称后校验通过，继续进入回填；如果仍然资源缺失、数量不足或不可用，再提醒用户资源缺失/不足，需要补充资源
-   - 等用户明确说明补充完成后，从 `scripts/fetch_resource_info.py` 重新开始执行
+   - 等用户明确说明补充完成后，从刷新资源快照这一步重新开始执行
    - `scripts/render_step_json.py <step_json_path> <verification_result_path>` 根据校验结果回填资源信息，输出 `verified_step_json`
 2. 直接回填工作流
    - `scripts/render_step_json.py <step_json_path> --direct` 直接根据 `KB/resource_info.json` 回填资源信息，输出 `verified_step_json`

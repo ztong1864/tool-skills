@@ -2,7 +2,8 @@
 # -*- coding: utf-8 -*-
 """只读查询复旦智能合成工作站当前的资源清单：刷新设备资源快照，按区域、托盘和资源类型汇总，写成一份 JSON。
 
-只调用设备的登录和 GetResourceInfo 两个接口，不创建、启动或修改设备任务。"""
+只读：设备的资源由 scp-xmartchem 工具的 xmartchem.get_resources 取得（带 save=true，回答存成文件），本脚本用 --from-tool-response
+读那份文件来汇总；不创建、启动或修改设备任务。（脚本自己登录设备调 GetResourceInfo 的旧路径还在，技能不再走它。）"""
 from __future__ import annotations
 
 import argparse
@@ -79,6 +80,45 @@ def fetch_from_device() -> Any:
         raise SystemExit(f"刷新资源快照失败：{step}时连不上设备接口（{type(exc).__name__}）。")
 
 
+def find_resource_list(value: Any, depth: int = 0) -> Any:
+    """工具把平台的回答包在执行记录里（data.result.response.response…）：往里找第一个 resource_list。"""
+    if depth > 8 or not isinstance(value, dict):
+        return None
+    if isinstance(value.get("resource_list"), list):
+        return value["resource_list"]
+    for child in value.values():
+        found = find_resource_list(child, depth + 1)
+        if found is not None:
+            return found
+    return None
+
+
+def load_tool_response(path: Path) -> tuple[Any, datetime | None, dict[str, Any]]:
+    """读 scp-xmartchem 的 xmartchem.get_resources（save=true）存下的回答：返回资源列表、设备读取时间和来源说明。
+    工具报错、运行没有成功、里面没有资源列表时直接退出，不退回别的来源。"""
+    try:
+        answer = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        raise SystemExit(f"读不了工具回答文件：{path}（应是 submit_execution 带 save=true 存下的 JSON）。")
+    if not isinstance(answer, dict) or answer.get("ok") is not True:
+        error = (answer.get("error") if isinstance(answer, dict) else None) or {}
+        raise SystemExit(f"刷新资源快照失败：工具没有取到资源（{error.get('code', '未知错误')}）。")
+    record = answer.get("data") if isinstance(answer.get("data"), dict) else {}
+    if record.get("status") != "succeeded":
+        raise SystemExit(f"刷新资源快照失败：工具的运行状态是 {record.get('status')!r}，不是 succeeded。")
+    found = find_resource_list(record)
+    if found is None:
+        raise SystemExit("返回里没有资源列表（resource_list）。")
+    read_at = None
+    for key in ("finished_at", "updated_at", "submitted_at"):
+        try:
+            read_at = datetime.fromisoformat(str(record[key]).replace("Z", "+00:00")).astimezone()
+            break
+        except (KeyError, ValueError):
+            continue
+    return found, read_at, {"source": "device", "via": "scp-xmartchem", "run_id": record.get("run_id")}
+
+
 def resource_list(raw: Any) -> list[dict[str, Any]]:
     """设备返回（或已有快照文件）里的资源列表，每条只留资源字段。"""
     if isinstance(raw, dict):
@@ -150,6 +190,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "默认 output/resource_snapshot_<timestamp>.json（本技能目录下）")
     parser.add_argument("--layout-prefix", default=None,
                         help="只汇总 layout_code 以它开头的位点，例如 T-8 或 W4（快照本身仍是全量读取）")
+    parser.add_argument("--from-tool-response", default=None,
+                        help="汇总 scp-xmartchem 的 xmartchem.get_resources（submit_execution 带 save=true）存下的回答文件，"
+                             "它的 saved_to；这是设备现状，来源记为 device")
     parser.add_argument("--from-file", default=None,
                         help="不调设备，汇总一份已有的快照文件（只在用户明确要求看本地或缓存快照时用）")
     return parser
@@ -157,7 +200,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> int:
     args = build_parser().parse_args()
-    if args.from_file:
+    read_at = None
+    if args.from_tool_response:
+        response_path = Path(args.from_tool_response).expanduser().resolve()
+        if not response_path.is_file():
+            raise SystemExit(f"找不到工具回答文件：{response_path}")
+        raw, read_at, source = load_tool_response(response_path)
+    elif args.from_file:
         source_path = Path(args.from_file).expanduser().resolve()
         if not source_path.is_file():
             raise SystemExit(f"找不到快照文件：{source_path}")
@@ -169,7 +218,7 @@ def main() -> int:
     else:
         raw = fetch_from_device()
         source = {"source": "device"}
-    fetched_at = datetime.now().astimezone()
+    fetched_at = read_at or datetime.now().astimezone()
     resources = resource_list(raw)
     if args.layout_prefix:
         resources = [item for item in resources if str(item.get("layout_code") or "").startswith(args.layout_prefix)]

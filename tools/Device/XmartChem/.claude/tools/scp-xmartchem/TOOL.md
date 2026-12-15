@@ -20,7 +20,7 @@ Not offered: the kit's OT-2 simulation tools and `cancel_execution` (none of the
 1. `list_devices`, then `describe_device` for `xmartchem` (23 capabilities) and `capability_id` for the one you need.
 2. Read-only first: `xmartchem.list_devices`, `list_tasks`, `get_resources`, `get_notices` through `submit_execution` (no `confirm`).
 3. Create a task: `submit_execution(device_id="xmartchem", capability_id="xmartchem.create_task", file="<uploaded task JSON>", arguments={"confirm": true})`.
-   The file's `layout_list` and `is_audit_log` become the protocol; `task_name` defaults to the file name. Creating does not start anything. Note the returned `task_id`.
+   The file is the protocol: a list of steps (what `fdu-unit-orchestration-json` writes), one step, or a task object with `layout_list` (its `task_template_id_list`, `is_audit_log`, `is_copy` are kept, other top-level keys dropped); `task_name` defaults to the file name and gets a unique suffix. Creating does not start anything. The new task's id is in `result.response.task_id` (the platform's own answer is in `result.response.response`); note it.
 4. After the user approves starting: `xmartchem.start_task` with `task_id` and `confirm`. The request being accepted does not mean the experiment finished.
 5. Follow it with `get_platform_task(device_id="xmartchem", platform_task_id="<task_id>")` and `get_device_state` on the instrument
    (`xmartchem-shaker`, `xmartchem-solid-dispenser`, `xmartchem-robot-arm`, ...).
@@ -40,7 +40,8 @@ A status query can miss a short action, so not seeing 1 does not prove the devic
 - `get_execution` only answers for runs the same user submitted in this server process; a run_id does not survive a backend restart.
 - Files: `file` is the absolute path of something the user uploaded; the tool reads it itself, restricted to the user's uploads and workspace,
   so a model never retypes a script or a task. Downloads are saved under `workspace/<device>/<user>/scp_lab/xmartchem/` and listed in `written_files`.
-  An answer larger than ~24 KB is saved to `scp_lab/xmartchem/responses/` and the result says where.
+  An answer larger than ~24 KB is saved to `scp_lab/xmartchem/responses/` and the result says where; `save=true` on `submit_execution` / `get_execution`
+  does the same for a small answer too (path in `saved_to`), so a skill script can read the whole answer instead of the model copying it.
 
 ## Where it works
 

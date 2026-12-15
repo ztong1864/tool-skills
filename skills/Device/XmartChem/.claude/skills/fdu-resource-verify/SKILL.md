@@ -18,18 +18,23 @@ description: 这是化学实验流程的一部分，用于对 fdu-multi-step-jso
 
 下面的 `<artifacts 目录>` 在 LabOntology 中是 mission 的 artifacts 目录。三个脚本的文件都写在那里（`--resource-dir`、`--output-path`）；不带这两个参数时会写进本技能的 `KB/`、`output/`，那是所有用户共用的目录，服务器上可能不可写。
 
+**刷新资源快照**（下面两个工作流都从这一步开始）分两小步，设备资源由 `scp-xmartchem` 工具取得，设备的账号和接口地址都在工具那一侧：
+
+- (a) 调用工具取资源（只读，不需要 `confirm`），带 `save=true` 让它把完整回答存成文件：`submit_execution(device_id="xmartchem", capability_id="xmartchem.get_resources", arguments={}, wait_seconds=60, save=true)`。`data.status` 是 `succeeded` 且有 `saved_to` 才算取到；`running` 时用 `get_execution(run_id=..., save=true)` 取，不要再提交一次。资源有几百条，不要把它们抄进别处。
+- (b) 把那份回答文件变成快照：`python3 scripts/fetch_resource_info.py --from-tool-response <saved_to> --resource-dir <artifacts 目录>`，生成 `<artifacts 目录>/resource_info.json`（和带时间戳的原始快照）。
+
 1. 校验工作流：
-   - 使用 `python3 scripts/fetch_resource_info.py --resource-dir <artifacts 目录>` 刷新资源快照，生成 `<artifacts 目录>/resource_info.json`
-   - 使用 `python3 scripts/verify_resources.py <step_json_path> --resource-dir <artifacts 目录> --output-path <artifacts 目录>/verification_result.json` 执行资源校验（快照过期或不存在时它会自己刷新到同一目录）
+   - 刷新资源快照（上面的 (a)(b) 两小步），生成 `<artifacts 目录>/resource_info.json`
+   - 使用 `python3 scripts/verify_resources.py <step_json_path> --resource-dir <artifacts 目录> --output-path <artifacts 目录>/verification_result.json` 执行资源校验（快照比 24 小时旧或不存在时它会自己用脚本里旧的方式刷新到同一目录，所以校验前一定先做上面的刷新，让快照是新的）
    - 如果校验结果显示资源缺失、数量不足或不可用，必须先做别名问题判断，不能直接提醒用户补资源，也不能直接进入回填
    - 别名判断以 `<artifacts 目录>/resource_info.json` 为准：检查缺失资源是否能对应到同一化学品的其它名称；如果确认是同化学品不同名，先把输入 step JSON 中对应的 `skill_input.substance` 等化学名字段纠正为资源快照里的名称，再重新执行资源校验
    - 如果名称纠正后校验通过，继续使用新的校验结果进入回填；如果仍然资源缺失、数量不足或不可用，再提醒用户资源缺失/不足，需要补充资源
-   - 等用户明确说明补充完成后，从 `scripts/fetch_resource_info.py` 重新开始执行
+   - 等用户明确说明补充完成后，从刷新资源快照这一步重新开始执行
    - 使用 `python3 scripts/render_step_json.py <step_json_path> <verification_result_path> --output-path <artifacts 目录>/verified_step_json.json` 回填资源信息
 2. 直接回填工作流：
-   - 先用 `fetch_resource_info.py --resource-dir <artifacts 目录>` 刷新快照，再用 `python3 scripts/render_step_json.py <step_json_path> --direct --resource-dir <artifacts 目录> --output-path <artifacts 目录>/verified_step_json.json` 直接根据快照回填资源信息
+   - 先刷新资源快照（上面的 (a)(b) 两小步），再用 `python3 scripts/render_step_json.py <step_json_path> --direct --resource-dir <artifacts 目录> --output-path <artifacts 目录>/verified_step_json.json` 直接根据快照回填资源信息
 
-设备接口的配置（`FDU_DEVICE_BASE_URL`、`FDU_DEVICE_USERNAME`、`FDU_DEVICE_PASSWORD`，可选 `FDU_DEVICE_TIMEOUT`）是服务器环境变量，由管理员配置；缺少时 `fetch_resource_info.py` 报“设备接口没有配置”并列出缺少的项：照实告诉用户需要管理员处理，不要自己去找或填写这些值。
+工具没有取到资源时（`ok` 为 false，如 `server_only`：这台机器不是 FounDryClaw 服务器，什么都没有发出；或 `data.status` 是 `failed`，`data.error` 里写着设备接口没有配置、连不上或接口报错）：照实告诉用户刷新没有成功、需要管理员处理，不要自己去找或填写设备的配置，也不要换别的办法直接调设备接口。这一步失败后，流程是停下还是用本地备用快照继续，见下面“注意事项”里关于本地备用快照的一条。
 
 ## 输入输出
 
@@ -48,7 +53,7 @@ description: 这是化学实验流程的一部分，用于对 fdu-multi-step-jso
 - 化学名纠正必须以资源快照 `resource_info.json` 中的 `substance` 名称为准，不得自行发明别名或规范名。
 - 不得编造资源可用性、数量或位置信息。
 - 资源数据应以设备快照和本地缓存为准。
-- 设备接口没有配置时，刷新会失败，脚本退回本技能的 `KB/resource_info.json`：这是**本地备用快照**，T-8 盘上备着 ATA 候选空间的固体试剂（6 种金属盐、4A 分子筛、第 4 种手性胺），液体和手性胺在 N1/T-9/W2 盘。它不是实时库存，用它出的校验结果要在回复里说明是本地快照，不能当成设备现状。
+- 刷新失败时（工具没有取到资源，且 `verify_resources.py` 自己的旧刷新方式也失败），`verify_resources.py` 退回本技能的 `KB/resource_info.json`：这是**本地备用快照**，T-8 盘上备着 ATA 候选空间的固体试剂（6 种金属盐、4A 分子筛、第 4 种手性胺），液体和手性胺在 N1/T-9/W2 盘。它不是实时库存，用它出的校验结果要在回复里说明是本地快照，不能当成设备现状。
 - 名称比对按 NFKC 折叠：`CuBr₂` 和 `CuBr2`、`（MeCN）` 和 `(MeCN)` 视为同一个名字，下标写法不算缺失资源；折叠后仍对不上的，才按上面的别名流程处理。
 - 普通过滤步骤按 `source_layout_code` 校验来源位点，高滤步骤按 `substance` 校验稀释剂。
 - 校验脚本只负责生成验证结果；当验证结果显示资源缺失、数量不足或资源不可用时，流程层面必须先判断并处理别名问题。

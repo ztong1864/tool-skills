@@ -5,24 +5,15 @@ when: 当需要先获取流程列表、查找某个实验流程的候选项或�
 ---
 # 获取实验流程列表
 
-## 直接调用（推荐）
+## 调用（scp-oasis 工具）
 
-```bash
-# 列出所有工作流（友好摘要）
-python skills/oasis-workflow-category-label/scripts/call.py
+执行方式：调用 `scp-oasis` 工具的 `submit_execution`（进程内 MCP 工具，只在 FounDryClaw 服务器上可用）。Oasis 的账号、口令和接口地址都在工具那一侧；不要自己写脚本、用 curl 或 SSH 直接调 Oasis 接口。
 
-# 只输出 data 字段 JSON
-python skills/oasis-workflow-category-label/scripts/call.py --only-data
-
-# 输出完整 JSON
-python skills/oasis-workflow-category-label/scripts/call.py --json-output
+```
+submit_execution(device_id="oasis", capability_id="oasis.list_workflows", arguments={}, wait_seconds=60)
 ```
 
-通常只需要传递本技能自己的业务参数；本技能默认会直接访问 API。只有在明确需要改回“通过 SSH 在远端执行 curl”时，才追加 `--use-ssh`；如果还需要切换 SSH 主机、账号、密码、端口或超时时间，再追加：
-
-```bash
---ssh-host <IP> --ssh-user <用户名> --ssh-password <密码> --ssh-port <端口> --ssh-timeout <秒>
-```
+只读，不需要 `confirm`。看返回：`data.status` 是 `succeeded` 才算成功，平台的原始返回在 `data.result.response`，下文的 `data`、`code` 都指它里面的字段（`code` 为 1 表示业务成功）。`data.status` 不是 `succeeded` 时看 `data.error`，如实转述；`server_only` 表示这台机器不是 FounDryClaw 服务器，什么都没有发出。工作流列表可能很大：超过约 24 KB 时工具把整份回答存成文件，返回里的 `saved_to` 就是路径，读那个文件。
 
 **重要输出字段**
 - `workflowId`
@@ -43,4 +34,3 @@ python skills/oasis-workflow-category-label/scripts/call.py --json-output
 - `name` -> 工作流名称
 - `subWorkflows[].id` -> `subWorkflowId`，后续所有步骤使用这个 ID
 - `subWorkflows[].name` -> 子工作流名称
-

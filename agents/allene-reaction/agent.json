@@ -30,7 +30,7 @@
     "fdu-ontology",
     "experiment-skills-ctrl"
   ],
-  "tools": [],
+  "tools": ["scp-xmartchem"],
   "defaultLargeTools": ["scitoolagent-chem", "scp-chem-reaction-calc", "chemistry-databases", "literature-bibliometric-search"],
   "starters": [
     "我想优化联烯反应的收率，底物是……，请帮我整理实验约束",

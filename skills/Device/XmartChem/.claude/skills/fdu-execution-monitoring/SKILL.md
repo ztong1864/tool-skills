@@ -17,6 +17,10 @@ description: 这是 FDU 设备任务提交后的只读持续监控 skill。用�
 
 它不是设备控制 skill，不处理恢复动作。
 
+## 只看一眼，不需要持续监控
+
+用户只是问“任务现在到哪一步了”“有没有告警”这类一次性的问题时，不必启动 `monitor_task.py`：直接用 `scp-xmartchem` 工具读一次就行（只读，不需要 `confirm`）——`get_platform_task(device_id="xmartchem", platform_task_id="<任务 ID 的文字>")` 看任务和各单元的状态，`get_platform_notices(device_id="xmartchem")` 看通知、故障和告警，`get_device_state` 看某台仪器。工具读到的是平台当时的记录，不是物理确认；设备忙碌时这几个读取也能用。要持续盯着任务、出异常向对话推送提醒，才用下面的 `monitor_task.py`。
+
 ## 使用前提
 
 只有在以下条件都满足时，才允许启动 `monitor_task.py`：

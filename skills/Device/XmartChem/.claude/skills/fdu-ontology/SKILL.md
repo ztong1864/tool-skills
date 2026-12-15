@@ -219,6 +219,8 @@ Agent 可以执行的一步。它通常对应一个 skill 调用，也可以是�
 
 本 skill 只负责查图谱和维护语义，不直接执行下游任务。
 
+设备那一侧的读写（取资源快照、创建设备任务、取检测报告）由 `fdu-resource-fetch`、`fdu-resource-verify`、`fdu-device-run`、`fdu-report-fetch` 通过 `scp-xmartchem` 工具完成（只在 FounDryClaw 服务器上可用），技能自己不登录设备、不碰设备口令；`fdu-execution-monitoring` 是持续轮询并向对话推送提醒的后台监控，仍用自己的脚本。
+
 - `constraint-parser`: 解析自然语言约束。
 - `fdu-risk-review`: 在推荐、用量和编号步骤生成后、对应用户确认前，只审查规划产物里的物料是否属于危险化合物（不审查步骤、用量和设备能力等实验细节）。
 - `literature-experiment-recommender`: 生成候选条件。
@@ -230,9 +232,9 @@ Agent 可以执行的一步。它通常对应一个 skill 调用，也可以是�
 - `fdu-resource-verify`: 刷新资源快照、校验资源、回填资源。
 - `fdu-resource-fetch`: 只读查询装置当前的资源清单（刷新资源快照并按区域、托盘汇总），不需要 step JSON；不校验、不回填，不创建或操作设备任务。用户只想看资源状态时用它。
 - `fdu-unit-orchestration-json`: 生成设备协议 JSON。
-- `fdu-device-run`: 提交设备任务，只创建任务；任务推送到设备后流程结束，不启动执行。
+- `fdu-device-run`: 通过 `scp-xmartchem` 工具提交设备任务，只创建任务；任务推送到设备后流程结束，不启动执行。
 - `fdu-execution-monitoring`: 设备任务创建后的可选只读监控；可读取状态并推送异常提醒，不得启动、暂停、取消、恢复、重试、跳过、提交或修改设备任务。
-- `fdu-report-fetch`: 从检测服务器只读下载最新匹配的检测报告；不运行检测、不操作设备任务、不更改报告。
+- `fdu-report-fetch`: 通过 `scp-xmartchem` 工具从检测服务器只读下载最新匹配的检测报告；不运行检测、不操作设备任务、不更改报告。
 - `fdu-spectrum-analysis`: 分析谱图、峰表和实验记录，给出结构判断和逐样品的产率等定量结果。
 
 ## CLI

@@ -3,23 +3,18 @@ name: oasis-sub-workflow
 description: 查询 Oasis 某个子工作流或步骤节点的详细参数。当用户已经知道 subWorkflowId，并且需要看“这个步骤的参数、字段、执行配置、节点细节”时调用；如果用户还在找可用流程列表，应该先用工作流列表技能，而不是直接用它。
 when: 当目标是读取某个已知子工作流的参数详情时调用；前置通常是已经选定了具体流程或步骤。
 ---
-## 直接调用（推荐）
+## 调用（scp-oasis 工具）
 
-```bash
-python skills/oasis-sub-workflow/scripts/call.py --id <subWorkflowId>
+执行方式：调用 `scp-oasis` 工具的 `submit_execution`（进程内 MCP 工具，只在 FounDryClaw 服务器上可用）。Oasis 的账号、口令和接口地址都在工具那一侧；不要自己写脚本、用 curl 或 SSH 直接调 Oasis 接口。
 
-# 只输出 data 字段
-python skills/oasis-sub-workflow/scripts/call.py --id <subWorkflowId> --only-data
-
-# 输出完整 JSON
-python skills/oasis-sub-workflow/scripts/call.py --id <subWorkflowId> --json-output
+```
+submit_execution(device_id="oasis", capability_id="oasis.get_sub_workflow",
+                 arguments={"sub_workflow_id": "<subWorkflowId>"}, wait_seconds=60, save=true)
 ```
 
-通常只需要传递本技能自己的业务参数，例如 `--id`。脚本默认会直接访问 API；只有在明确需要改回“通过 SSH 在远端执行 curl”时，才追加 `--use-ssh`。如还需要切换 SSH 主机、账号、密码、端口或超时时间，再追加：
+只读，不需要 `confirm`。看返回：`data.status` 是 `succeeded` 才算成功，平台的原始返回在 `data.result.response`，下文的 `data`、`code` 都指它里面的字段（`code` 为 1 表示业务成功）。`data.status` 不是 `succeeded` 时看 `data.error`，如实转述；`server_only` 表示这台机器不是 FounDryClaw 服务器，什么都没有发出。
 
-```bash
---ssh-host <IP> --ssh-user <用户名> --ssh-password <密码> --ssh-port <端口> --ssh-timeout <秒>
-```
+步骤树通常很大。`save=true` 让工具把整份回答存成文件，返回里的 `saved_to` 是路径：读这个文件来理解流程；要保存实验流程时，把这个路径直接交给 `oasis-order-progess` 的 `file`，不要自己抄步骤树。
 
 ## 与结构化流程文档配合使用
 
@@ -32,7 +27,7 @@ python skills/oasis-sub-workflow/scripts/call.py --id <subWorkflowId> --json-out
 
 1. 先在 `Oasis-实验流程文档` 中找到对应子工作流的结构化 MD，理解步骤语义、设备关系、物料需求和数据产物
 2. 再回到本技能返回的原始 JSON，定位真正要修改的 `Editable` 参数
-3. 如果要保存修改，保持原始 JSON 结构不变，交给 `oasis-order-progess --parameters-file`
+3. 如果要保存修改，保持原始 JSON 结构不变，交给 `oasis-order-progess`（它的 `file`）
 
 这两层信息的分工是：
 
@@ -41,13 +36,13 @@ python skills/oasis-sub-workflow/scripts/call.py --id <subWorkflowId> --json-out
 
 ## 别名提醒
 
-- 这里命令行参数名叫 `--id`
-- 这个 `id` 实际上就是 `oasis-workflow-category-label` 技能返回的 `subWorkflowId`
+- 工具参数名叫 `sub_workflow_id`
+- 它实际上就是 `oasis-workflow-category-label` 技能返回的 `subWorkflowId`
 - 如果后续进入 `oasis-order-progess`，请求体里的 `workflowId` 要填的也是这个 ID
 
 ## 返回说明
 
-`data` 为对象，key 是步骤 ID，value 是步骤参数列表：
+`data`（平台原始返回 `data.result.response` 里的 `data`）为对象，key 是步骤 ID，value 是步骤参数列表：
 
 ```json
 {
@@ -241,7 +236,7 @@ python skills/oasis-sub-workflow/scripts/call.py --id <subWorkflowId> --json-out
 
 ## 可编辑参数识别规则
 
-`oasis-sub-workflow --only-data` 返回的 `data` 是后续 `oasis-order-progess` 的 `parameters` 来源。如果用户要调整实验流程参数，先在这里定位可改项，再把修改后的完整 JSON 对象交给 `oasis-order-progess --parameters-file` 保存。
+本技能返回的 `data` 是后续 `oasis-order-progess` 的步骤参数来源。如果用户要调整实验流程参数，先在这里定位可改项，再把修改后的完整 JSON 对象（写成文件，做法见 `oasis-order-progess`）交给它的 `file` 保存。
 
 - 只修改 `parameterList` 中 `type` 为 `"Editable"` 的参数；这些参数通常可以改 `value` 字段。
 - 不要修改 `type` 为 `"Hidden"` 的参数，也不要删除原有字段。

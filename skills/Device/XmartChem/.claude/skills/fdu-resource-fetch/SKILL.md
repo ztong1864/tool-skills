@@ -1,26 +1,38 @@
 ---
 name: fdu-resource-fetch
-description: 只读查询复旦智能合成工作站（XmartChem）当前的设备资源清单：刷新设备资源快照，按区域、托盘和资源类型汇总位点、物质和余量，给出快照时间。不需要 step JSON，不做资源校验或回填，不创建、启动或修改设备任务。用户说“刷新资源快照”“看看机器的资源状态”“列出资源清单”“库位有多少”时用本技能。
+description: 通过 scp-xmartchem 工具只读查询复旦智能合成工作站（XmartChem）当前的设备资源清单：刷新设备资源快照，按区域、托盘和资源类型汇总位点、物质和余量，给出快照时间。不需要 step JSON，不做资源校验或回填，不创建、启动或修改设备任务。用户说“刷新资源快照”“看看机器的资源状态”“列出资源清单”“库位有多少”时用本技能。
 ---
 
 # fdu-resource-fetch
 
-只读查询装置现在有哪些资源。它只调用设备的登录和 `GetResourceInfo` 接口，把结果写成一份资源快照 JSON 并汇总。
+只读查询装置现在有哪些资源。资源由 `scp-xmartchem` 工具的 `xmartchem.get_resources`（只读，平台的 `GetResourceInfo`）从设备取得，再用本技能的脚本把结果写成一份资源快照 JSON 并汇总。设备的账号和接口地址都在工具那一侧，本技能不需要也不会碰任何设备口令；不要自己写脚本、用 curl 或别的办法直接调设备接口。
 
 不做的事：不读取或修改 step JSON，不做资源校验和回填，不生成设备协议，不创建、启动或修改设备任务。
 
 ## 执行顺序
 
-1. 运行（在 LabOntology 中 `<artifacts 目录>` 是 mission 的 artifacts 目录）：
+1. 调用 `scp-xmartchem` 工具取资源（只读，不需要 `confirm`），带 `save=true` 让它把完整回答存成文件：
+
+   ```
+   submit_execution(
+     device_id="xmartchem",
+     capability_id="xmartchem.get_resources",
+     arguments={},
+     wait_seconds=60,
+     save=true)
+   ```
+
+   返回里 `data.status` 是 `succeeded` 且有 `saved_to`（回答文件的路径）才往下走；`running` 时用 `get_execution(run_id=..., save=true)` 取，不要再提交一次。资源有几百条，**不要把返回的资源抄进别处**，下一步由脚本读 `saved_to`。
+2. 汇总（在 LabOntology 中 `<artifacts 目录>` 是 mission 的 artifacts 目录）：
 
    ```bash
-   python3 scripts/fetch_resources.py --output <artifacts 目录>/resource_snapshot.json
+   python3 scripts/fetch_resources.py --from-tool-response <saved_to> --output <artifacts 目录>/resource_snapshot.json
    ```
 
    只关心某个区域或托盘时加 `--layout-prefix <前缀>`，例如 `--layout-prefix T-8`、`--layout-prefix W4`；不加就是全量。
    不带 `--output` 时写进本技能的 `output/`，那是所有用户共用的目录，服务器上可能不可写。
-2. 读写出的 JSON，按下面的“汇报口径”回复用户。
-3. 在 LabOntology 中登记这一份文件：
+3. 读写出的 JSON，按下面的“汇报口径”回复用户。
+4. 在 LabOntology 中登记这一份文件：
 
    ```
    resume … --agent-completed --provide-artifact "artifact:resource-snapshot=<artifacts 目录>/resource_snapshot.json" --summary "<资源条数、快照时间>"
@@ -48,11 +60,11 @@ description: 只读查询复旦智能合成工作站（XmartChem）当前的设�
 
 ## 设备接口不可用时
 
-- 设备接口的配置（`FDU_DEVICE_BASE_URL`、`FDU_DEVICE_USERNAME`、`FDU_DEVICE_PASSWORD`，可选 `FDU_DEVICE_TIMEOUT`）是服务器环境变量或设备目录的 `.env`，由管理员配置。缺少时脚本报“设备接口没有配置”并列出缺少的项；连不上或接口报错时报“刷新资源快照失败”和原因。两种情况脚本都以非零状态退出，**不会**退回本地快照。
-- 这时照实告诉用户刷新没有成功、需要管理员处理，不给任何资源数字；在 LabOntology 中用 `--agent-failed` 登记报错原文。不要自己去找或填写这些配置。
+- 工具没有取到资源时（`ok` 为 false，如 `server_only`：这台机器不是 FounDryClaw 服务器，什么都没有发出；或 `data.status` 是 `failed`，`data.error` 里写着设备接口没有配置、连不上或接口报错），脚本也读不了回答文件，以非零状态退出，**不会**退回本地快照。
+- 这时照实告诉用户刷新没有成功、需要管理员处理，不给任何资源数字；在 LabOntology 中用 `--agent-failed` 登记报错原文。不要自己去找或填写设备的配置，也不要换别的办法直接调设备接口。
 - 只有用户明确说要看本地或缓存的快照时，才用 `--from-file <快照文件>` 汇总那份文件（例如工作站资源校验技能目录下的 `KB/resource_info.json`，那是本地备用快照）。输出的 `source` 是 `file`；回复第一句说明这是本地快照、不是设备现状、不能当成当前库存。
 
 ## 注意事项
 
-- 本技能只读：每次查询都重新读取设备，不复用以前的快照文件冒充当前结果。
+- 本技能只读：每次查询都用工具重新读取设备，不复用以前的快照文件或以前的 `saved_to` 冒充当前结果。
 - 不得编造资源的有无、数量或位置。

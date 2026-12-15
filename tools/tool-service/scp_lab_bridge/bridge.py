@@ -504,24 +504,56 @@ def _describe(runtime, device_id: str, capability_id: str | None, full: bool) ->
     return {**header, "capabilities": summary, "note": note}
 
 
+TASK_ENVELOPE_KEYS = ("layout_list", "task_template_id_list", "is_audit_log", "is_copy")   # what AddTask accepts around the steps
+
+
+def _protocol_from_file(name: str, content: Any) -> Any:
+    """The protocol a task file stands for. Three shapes, all handed to the adapter, which checks the steps:
+    a task object (its `layout_list` plus the optional envelope keys; any other top-level key is dropped),
+    a list of steps (what fdu-unit-orchestration-json writes), or one step object."""
+    if isinstance(content, dict) and "layout_list" in content:
+        return {key: content[key] for key in TASK_ENVELOPE_KEYS if key in content}
+    if isinstance(content, (dict, list)):
+        return content
+    raise BridgeError("invalid_file", f"{name} must hold a task object with layout_list, a list of steps or one step.")
+
+
+def _read_json_file(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        raise BridgeError("invalid_file", f"{path.name} is not readable JSON: {type(exc).__name__}") from None
+
+
+def _oasis_parameters(name: str, content: Any) -> str:
+    """The `parameters` text of oasis.save_order_progress from a file: either the saved answer of get_sub_workflow (the step tree
+    sits at data.result.response.data) or the step tree itself (stepId -> list of steps). The adapter wants it as a JSON string."""
+    tree = content
+    if isinstance(content, dict) and content.get("ok") is True and isinstance(content.get("data"), dict):
+        response = (content["data"].get("result") or {}).get("response")
+        tree = response.get("data") if isinstance(response, dict) else None
+    if not isinstance(tree, dict) or not tree or not all(isinstance(steps, list) for steps in tree.values()):
+        raise BridgeError("invalid_file", f"{name} must hold the step tree of get_sub_workflow (stepId -> list of steps), "
+                                          "or the saved answer of that call.")
+    return json.dumps(tree, ensure_ascii=False)
+
+
 def _prepare_file_arguments(user_id: int, capability_id: str, arguments: dict, file: Any) -> dict:
     arguments = dict(arguments or {})
     if capability_id == "momentum.import_process_file":
         arguments["file_path"] = str(_allowed_file(user_id, file or arguments.get("file_path")))
         return arguments
     if file:
-        if capability_id not in ("xmartchem.create_task", "xmartchem.update_task"):
-            raise BridgeError("file_not_supported", "`file` is only used by momentum.import_process_file, "
-                                                    "xmartchem.create_task and xmartchem.update_task.")
+        if capability_id not in ("xmartchem.create_task", "xmartchem.update_task", "oasis.save_order_progress"):
+            raise BridgeError("file_not_supported", "`file` is only used by momentum.import_process_file, xmartchem.create_task, "
+                                                    "xmartchem.update_task and oasis.save_order_progress.")
         path = _allowed_file(user_id, file)
-        try:
-            task = json.loads(path.read_text(encoding="utf-8-sig"))
-        except (OSError, ValueError) as exc:
-            raise BridgeError("invalid_file", f"{path.name} is not readable JSON: {type(exc).__name__}") from None
-        if not isinstance(task, dict) or "layout_list" not in task or "is_audit_log" not in task:
-            raise BridgeError("invalid_file", f"{path.name} must contain layout_list and is_audit_log.")
-        arguments["protocol"] = {key: task[key] for key in ("layout_list", "is_audit_log")}
-        arguments.setdefault("task_name", path.stem)
+        content = _read_json_file(path)
+        if capability_id == "oasis.save_order_progress":
+            arguments["parameters"] = _oasis_parameters(path.name, content)
+        else:
+            arguments["protocol"] = _protocol_from_file(path.name, content)
+            arguments.setdefault("task_name", path.stem)
     return arguments
 
 
@@ -549,6 +581,32 @@ async def _submit(platform: Platform, runtime, user_id: int, args: dict) -> dict
     return record
 
 
+def _outline(protocol: Any) -> dict:
+    """What stands in for a task protocol in an answer: how many steps, not the steps."""
+    steps = protocol.get("layout_list") if isinstance(protocol, dict) else protocol
+    return {"steps": len(steps) if isinstance(steps, list) else 1, "omitted": "the protocol is in the file that was submitted; not repeated here"}
+
+
+def _slim_record(record: Any) -> Any:
+    """The run record without its copies of a task protocol (the request, the effective arguments and the layout the worker
+    echoes back): a real protocol is tens of kB, three copies push the answer over the size limit and bury `result`.
+    The caller has the protocol file; the task id and name stay in `result.response`. Returns a new dict."""
+    if not isinstance(record, dict):
+        return record
+    slim = dict(record)
+    request = slim.get("request")
+    if isinstance(request, dict) and isinstance(request.get("arguments"), dict) and "protocol" in request["arguments"]:
+        slim["request"] = {**request, "arguments": {**request["arguments"], "protocol": _outline(request["arguments"]["protocol"])}}
+    effective = slim.get("effective_arguments")
+    if isinstance(effective, dict) and "protocol" in effective:
+        slim["effective_arguments"] = {**effective, "protocol": _outline(effective["protocol"])}
+    result = slim.get("result")
+    response = result.get("response") if isinstance(result, dict) else None
+    if isinstance(response, dict) and isinstance(response.get("submitted_layout_list"), list):
+        slim["result"] = {**result, "response": {**response, "submitted_layout_list": _outline(response["submitted_layout_list"])}}
+    return slim
+
+
 def _written_files(record: Any, run_dir: Path) -> list[str]:
     result = record.get("result") if isinstance(record, dict) else None
     path = result.get("local_path") if isinstance(result, dict) else None
@@ -556,14 +614,19 @@ def _written_files(record: Any, run_dir: Path) -> list[str]:
     return [inside] if inside else []
 
 
-def _finish(action: str, payload: dict, run_dir: Path | None) -> dict:
+def _finish(action: str, payload: dict, run_dir: Path | None, save: bool = False) -> dict:
+    """The answer as the model sees it. Over the size limit it is saved to a file and replaced by a pointer; with `save`
+    the whole answer is written to that file even when it is small, and `saved_to` says where (for a script to read)."""
     text = json.dumps(payload, ensure_ascii=False, allow_nan=False)
-    if len(text.encode("utf-8")) <= MAX_RESULT_BYTES or run_dir is None:
+    small = len(text.encode("utf-8")) <= MAX_RESULT_BYTES
+    if run_dir is None or (small and not save):
         return payload
     folder = run_dir / "responses"
     folder.mkdir(parents=True, exist_ok=True)
-    saved = folder / f"{action}_{time.strftime('%Y%m%d_%H%M%S')}.json"
+    saved = folder / f"{action}_{time.strftime('%Y%m%d_%H%M%S')}_{time.time_ns() % 1_000_000:06d}.json"
     saved.write_text(text, encoding="utf-8")
+    if small:
+        return {**payload, "saved_to": str(saved)}
     return {"ok": payload.get("ok", True), "truncated": True, "bytes": len(text.encode("utf-8")), "saved_to": str(saved),
             "note": "The answer is larger than the tool result limit; the whole JSON is in saved_to (read that file), "
                     "or ask again with narrower arguments (offset/limit, capability_id).",
@@ -591,10 +654,10 @@ async def invoke(platform_key: str, user_id: int | None, action: str, args: dict
             elif action == "get_device_state":
                 data = await runtime.refresh_device_state(args["device_id"])
             elif action == "submit_execution":
-                data = await _submit(platform, runtime, user_id, args)
+                data = _slim_record(await _submit(platform, runtime, user_id, args))
             elif action == "get_execution":
                 _ensure_owner(platform, user_id, args["run_id"])
-                data = runtime.get_execution(args["run_id"])
+                data = _slim_record(runtime.get_execution(args["run_id"]))
             elif action == "get_platform_task":
                 data = await runtime.get_platform_task(args["device_id"], str(args["platform_task_id"]))
             elif action == "get_platform_inventory":
@@ -611,7 +674,7 @@ async def invoke(platform_key: str, user_id: int | None, action: str, args: dict
             files = _written_files(data, run_dir)
             if files:
                 payload["written_files"] = files
-        return _finish(action, payload, run_dir), False
+        return _finish(action, payload, run_dir, save=bool(args.get("save")) and action in ("submit_execution", "get_execution")), False
     except BridgeError as error:
         return {"ok": False, "error": error.payload()}, True
     except KeyError as error:
@@ -657,15 +720,17 @@ def build_server(platform_key: str, server_name: str, user_id: int | None, notes
              schema({"device_id": string}, ["device_id"]))(handler("get_device_state")),
         tool("submit_execution", "Submit one capability call to a device instance and get a run_id. " + SAFETY + " "
                                  "arguments follow the capability's input_schema (describe_device with capability_id). `file` is the absolute path of an "
-                                 "uploaded file the tool reads itself (momentum.import_process_file, xmartchem.create_task/update_task), so file "
+                                 "uploaded file the tool reads itself (momentum.import_process_file, xmartchem.create_task/update_task, oasis.save_order_progress), so file "
                                  "contents are never retyped. wait_seconds (0-120) waits for a quick capability to finish; otherwise poll get_execution. "
-                                 + notes,
+                                 "save=true also writes the whole answer to a file and gives its path in saved_to, for a skill script to read "
+                                 "(an answer over ~24 KB is always saved). " + notes,
              schema({"device_id": string, "capability_id": string, "arguments": obj, "file": string,
-                     "confirm": {"type": "boolean"}, "wait_seconds": {"type": "integer"}, "idempotency_key": string},
+                     "confirm": {"type": "boolean"}, "wait_seconds": {"type": "integer"}, "idempotency_key": string,
+                     "save": {"type": "boolean"}},
                     ["device_id", "capability_id"]))(handler("submit_execution")),
         tool("get_execution", "Read the status, result, error and completion evidence of a run you submitted in this server process. "
-                              "A downloaded file is listed in written_files.",
-             schema({"run_id": string}, ["run_id"]))(handler("get_execution")),
+                              "A downloaded file is listed in written_files. save=true also writes the whole answer to a file (saved_to).",
+             schema({"run_id": string, "save": {"type": "boolean"}}, ["run_id"]))(handler("get_execution")),
     ]
     queries = {
         "get_platform_task": tool("get_platform_task", "Read an existing platform task without submitting anything. Oasis: device_id of the instrument "

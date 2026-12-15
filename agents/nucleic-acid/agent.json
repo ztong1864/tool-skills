@@ -29,7 +29,7 @@
     "primekg-drug-recommendation",
     "autoresearch-core"
   ],
-  "tools": ["scigraph"],
+  "tools": ["scigraph", "scp-oasis"],
   "defaultLargeTools": ["chemistry-databases", "scitoolagent-chem"],
   "starters": [
     "针对……疾病，推荐候选药物并按适应症排序",

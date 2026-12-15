@@ -39,7 +39,8 @@ Not offered: the kit's OT-2 simulation tools and `cancel_execution` (none of the
 - `get_execution` only answers for runs the same user submitted in this server process; a run_id does not survive a backend restart.
 - Files: `file` is the absolute path of something the user uploaded; the tool reads it itself, restricted to the user's uploads and workspace,
   so a model never retypes a script or a task. Downloads are saved under `workspace/<device>/<user>/scp_lab/ib/` and listed in `written_files`.
-  An answer larger than ~24 KB is saved to `scp_lab/ib/responses/` and the result says where.
+  An answer larger than ~24 KB is saved to `scp_lab/ib/responses/` and the result says where; `save=true` on `submit_execution` / `get_execution`
+  does the same for a small answer too (path in `saved_to`), so a skill script can read the whole answer instead of the model copying it.
 
 ## Where it works
 

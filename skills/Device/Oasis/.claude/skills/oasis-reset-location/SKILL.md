@@ -5,26 +5,21 @@ when: 当目标是执行位置重置本身时调用；如果用户还在查库�
 ---
 # 执行位置重置
 
-## 直接调用（推荐）
+## 调用（scp-oasis 工具）
 
-```bash
-python skills/oasis-reset-location/scripts/call.py
+执行方式：调用 `scp-oasis` 工具的 `submit_execution`（进程内 MCP 工具，只在 FounDryClaw 服务器上可用）。Oasis 的账号、口令和接口地址都在工具那一侧；不要自己写脚本、用 curl 或 SSH 直接调 Oasis 接口。
 
-# 输出完整 JSON
-python skills/oasis-reset-location/scripts/call.py --json-output
+```
+submit_execution(device_id="oasis", capability_id="oasis.reset_locations",
+                 arguments={"confirm": true}, wait_seconds=60)
 ```
 
-通常只需要直接运行脚本即可。脚本默认会直接访问 API；只有在明确需要改回“通过 SSH 在远端执行 curl”时，才追加 `--use-ssh`。如还需要切换 SSH 主机、账号、密码、端口或超时时间，再追加：
-
-```bash
---use-ssh --ssh-host <IP> --ssh-user <用户名> --ssh-password <密码> --ssh-port <端口> --ssh-timeout <秒>
-```
+这是写操作：必须先得到用户对这一步的明确同意，才在 `arguments` 里写 `"confirm": true`；没有同意不要调用，也不要把 `confirm` 设成 true 去试。看返回：`data.status` 是 `succeeded` 才算成功，平台的原始返回在 `data.result.response`，下文的 `data`、`code` 都指它里面的字段（`code` 为 1 表示业务成功）。失败、状态 `unknown` 或超时之后**不要重新提交**：先用查询类的能力核对平台上的实际状态，再问用户；`server_only` 表示这台机器不是 FounDryClaw 服务器，什么都没有发出。
 
 ## 请求说明
 
-- 请求方法：`POST`
-- 接口路径：`/api/storage/location/reset-location`
-- 当前技能不要求额外业务参数
+- 平台接口：`POST /api/storage/location/reset-location`（由工具发出）
+- 当前技能不要求额外业务参数，只要 `confirm`
 
 ## 使用提醒
 
