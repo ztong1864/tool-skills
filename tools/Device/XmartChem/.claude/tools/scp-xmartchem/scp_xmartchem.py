@@ -16,7 +16,7 @@ from claude_agent_sdk import create_sdk_mcp_server, tool
 
 FOUNDRYCLAW_USER_ID = globals().get("FOUNDRYCLAW_USER_ID")
 
-NOTES = 'XmartChem: the manager device `xmartchem` holds the 23 capabilities (tasks, trays, chemicals, notices, fetch_report); the 13 `xmartchem-*` instances only report status.'
+NOTES = 'XmartChem: the manager device `xmartchem` holds the 23 capabilities (tasks, trays, chemicals, notices, fetch_report); the 13 `xmartchem-*` instances only report status. get_device_state on `xmartchem` returns the status of all 13 instruments (observation.values.devices): one call answers for every device.'
 
 
 def _bridge():

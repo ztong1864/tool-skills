@@ -20,7 +20,7 @@
     "momentum-web-services",
     "reference-script-skill-miner"
   ],
-  "tools": ["proengagent"],
+  "tools": ["proengagent", "scp-ib"],
   "defaultLargeTools": ["protein-structure-databases", "literature-bibliometric-search", "scitoolagent-bio"],
   "starters": [
     "我有一条酶的序列，请推荐值得突变的位点",

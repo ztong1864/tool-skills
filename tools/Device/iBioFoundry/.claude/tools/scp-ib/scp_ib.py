@@ -16,7 +16,7 @@ from claude_agent_sdk import create_sdk_mcp_server, tool
 
 FOUNDRYCLAW_USER_ID = globals().get("FOUNDRYCLAW_USER_ID")
 
-NOTES = "IB: the platform device is `ibiofoundry`. Importing or starting a Momentum process needs confirm=true after the user's explicit approval. Device state follows the shared Momentum work queue, not single instruments."
+NOTES = "IB: the platform device is `ibiofoundry`. Importing or starting a Momentum process needs confirm=true after the user's explicit approval. Device state follows the shared Momentum work queue, not single instruments: all devices read that one queue, so a single get_device_state on `ibiofoundry` answers for every device; do not query the instruments one by one, and if it fails (the IB machine is unreachable, each try takes about a minute) tell the user once. This tool talks to the IB test machine named in its device config; the momentum-import-process and momentum-web-services skills use the B machine instead, so an import or start through this tool lands on the test machine: say which machine a step goes to before asking the user to confirm it."
 
 
 def _bridge():

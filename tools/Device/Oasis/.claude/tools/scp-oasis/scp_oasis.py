@@ -16,7 +16,7 @@ from claude_agent_sdk import create_sdk_mcp_server, tool
 
 FOUNDRYCLAW_USER_ID = globals().get("FOUNDRYCLAW_USER_ID")
 
-NOTES = 'Oasis: workflow and order capabilities are on `oasis`; result files are read from `oasis-high-content-imager-a` (oasis.list_result_files / read_result_file / read_result_table / download_result_file).'
+NOTES = 'Oasis: workflow and order capabilities are on `oasis`; result files are read from `oasis-high-content-imager-a` (oasis.list_result_files / read_result_file / read_result_table / download_result_file). Each instrument is queried separately: for the state of all devices call get_device_state for `oasis` and for each instrument.'
 
 
 def _bridge():
