@@ -42,6 +42,7 @@ submit_execution(device_id="oasis", capability_id="oasis.<能力名>", arguments
 ```
 
 - 工具返回里 `data.status` 是 `succeeded` 才算成功；平台的原始返回在 `data.result.response`，下文提到的 `data`、`data.id`、`code` 都指它里面的字段。`server_only` 表示这台机器不是 FounDryClaw 服务器，什么都没有发出。
+- 回答超过约 24 KB 时，返回里只有 `truncated`、`saved_to` 和开头一段预览，没有 `data.status`：读 `saved_to` 那个文件，里面的 `data.status` 和 `data.result.response` 才是完整的。
 - 写操作（重置位置、取实验编号、保存步骤、入库、同步步骤、启动）的 `arguments` 里要带 `"confirm": true`，只在用户同意了这一步之后才写。失败、状态 `unknown` 或超时之后不要重新提交，先查询平台的实际状态再问用户。
 - 步骤树（子工作流的参数）很大，不要抄：取它时带 `save=true`，把返回的 `saved_to` 交给保存步骤的 `file`。
 ## 执行节奏

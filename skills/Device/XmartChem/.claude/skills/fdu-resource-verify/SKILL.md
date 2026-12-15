@@ -20,7 +20,7 @@ description: 这是化学实验流程的一部分，用于对 fdu-multi-step-jso
 
 **刷新资源快照**（下面两个工作流都从这一步开始）分两小步，设备资源由 `scp-xmartchem` 工具取得，设备的账号和接口地址都在工具那一侧：
 
-- (a) 调用工具取资源（只读，不需要 `confirm`），带 `save=true` 让它把完整回答存成文件：`submit_execution(device_id="xmartchem", capability_id="xmartchem.get_resources", arguments={}, wait_seconds=60, save=true)`。`data.status` 是 `succeeded` 且有 `saved_to` 才算取到；`running` 时用 `get_execution(run_id=..., save=true)` 取，不要再提交一次。资源有几百条，不要把它们抄进别处。
+- (a) 调用工具取资源（只读，不需要 `confirm`），带 `save=true` 让它把完整回答存成文件：`submit_execution(device_id="xmartchem", capability_id="xmartchem.get_resources", arguments={}, wait_seconds=60, save=true)`。返回里有 `saved_to` 才算取到。资源有几百条，回答超过工具的大小上限时，返回里只有 `truncated`、`saved_to` 和开头一段预览，看不到 `data.status`：运行是否成功由 (b) 的脚本检查，不成功它会报错退出；脚本说运行状态是 `running` 时，用 `get_execution(run_id=<回答文件里的 data.run_id>, save=true)` 再取一次，不要再提交一次。资源不要抄进别处。
 - (b) 把那份回答文件变成快照：`python3 scripts/fetch_resource_info.py --from-tool-response <saved_to> --resource-dir <artifacts 目录>`，生成 `<artifacts 目录>/resource_info.json`（和带时间戳的原始快照）。
 
 1. 校验工作流：

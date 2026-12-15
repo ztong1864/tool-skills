@@ -22,7 +22,7 @@ description: 通过 scp-xmartchem 工具只读查询复旦智能合成工作站�
      save=true)
    ```
 
-   返回里 `data.status` 是 `succeeded` 且有 `saved_to`（回答文件的路径）才往下走；`running` 时用 `get_execution(run_id=..., save=true)` 取，不要再提交一次。资源有几百条，**不要把返回的资源抄进别处**，下一步由脚本读 `saved_to`。
+   返回里有 `saved_to`（回答文件的路径）就往下走。资源有几百条，回答超过工具的大小上限时，返回里只有 `truncated`、`saved_to` 和开头一段预览，看不到 `data.status`：运行是否成功由下一步的脚本检查，不成功它会报错退出；脚本说运行状态是 `running` 时，用 `get_execution(run_id=<回答文件里的 data.run_id>, save=true)` 再取一次，不要再提交一次。返回里 `ok` 是 false 或没有 `saved_to` 时是没取到，见下面“设备接口不可用时”。**不要把返回的资源抄进别处**，下一步由脚本读 `saved_to`。
 2. 汇总（在 LabOntology 中 `<artifacts 目录>` 是 mission 的 artifacts 目录）：
 
    ```bash

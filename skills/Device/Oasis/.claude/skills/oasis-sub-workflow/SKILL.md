@@ -14,7 +14,7 @@ submit_execution(device_id="oasis", capability_id="oasis.get_sub_workflow",
 
 只读，不需要 `confirm`。看返回：`data.status` 是 `succeeded` 才算成功，平台的原始返回在 `data.result.response`，下文的 `data`、`code` 都指它里面的字段（`code` 为 1 表示业务成功）。`data.status` 不是 `succeeded` 时看 `data.error`，如实转述；`server_only` 表示这台机器不是 FounDryClaw 服务器，什么都没有发出。
 
-步骤树通常很大。`save=true` 让工具把整份回答存成文件，返回里的 `saved_to` 是路径：读这个文件来理解流程；要保存实验流程时，把这个路径直接交给 `oasis-order-progess` 的 `file`，不要自己抄步骤树。
+步骤树通常很大。`save=true` 让工具把整份回答存成文件，返回里的 `saved_to` 是路径。回答超过约 24 KB 时，返回里只有 `truncated`、`saved_to` 和开头一段预览，没有 `data.status`：读 `saved_to` 那个文件，里面的 `data.status` 和 `data.result.response` 才是完整的。读这个文件来理解流程；要保存实验流程时，把这个路径直接交给 `oasis-order-progess` 的 `file`，不要自己抄步骤树。
 
 ## 与结构化流程文档配合使用
 

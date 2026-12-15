@@ -13,7 +13,7 @@ when: 当需要先获取流程列表、查找某个实验流程的候选项或�
 submit_execution(device_id="oasis", capability_id="oasis.list_workflows", arguments={}, wait_seconds=60)
 ```
 
-只读，不需要 `confirm`。看返回：`data.status` 是 `succeeded` 才算成功，平台的原始返回在 `data.result.response`，下文的 `data`、`code` 都指它里面的字段（`code` 为 1 表示业务成功）。`data.status` 不是 `succeeded` 时看 `data.error`，如实转述；`server_only` 表示这台机器不是 FounDryClaw 服务器，什么都没有发出。工作流列表可能很大：超过约 24 KB 时工具把整份回答存成文件，返回里的 `saved_to` 就是路径，读那个文件。
+只读，不需要 `confirm`。看返回：`data.status` 是 `succeeded` 才算成功，平台的原始返回在 `data.result.response`，下文的 `data`、`code` 都指它里面的字段（`code` 为 1 表示业务成功）。`data.status` 不是 `succeeded` 时看 `data.error`，如实转述；`server_only` 表示这台机器不是 FounDryClaw 服务器，什么都没有发出。工作流列表可能很大：回答超过约 24 KB 时，返回里只有 `truncated`、`saved_to` 和开头一段预览，没有 `data.status`：读 `saved_to` 那个文件，里面的 `data.status` 和 `data.result.response` 才是完整的。
 
 **重要输出字段**
 - `workflowId`
