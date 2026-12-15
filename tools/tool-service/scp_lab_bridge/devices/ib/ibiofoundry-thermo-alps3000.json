@@ -1,0 +1,18 @@
+{
+  "device_id": "ibiofoundry-thermo-alps3000",
+  "backend": "ibiofoundry_backend.instrument:create_backend",
+  "display_name": "自动化封膜机 1",
+  "options": {
+    "manufacturer": "Thermo",
+    "model_id": "ALPS3000",
+    "device_class": "plate_sealer",
+    "purpose": "微孔板封膜"
+  },
+  "connection": {
+    "host": "100.98.58.112",
+    "username": "",
+    "remote_root": "D:\\IB",
+    "timeout_seconds": 120,
+    "target_host_key": "AAAAC3NzaC1lZDI1NTE5AAAAIAtMuQMcj2ppbCXsFBElk4zSzrBbWnWURfgJbeg7tb++"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "device_id": "oasis-liquid-handler-a",
+  "backend": "oasis_backend.instrument:create_backend",
+  "connection": {
+    "oasis_ssh_host": "100.126.125.28",
+    "oasis_ssh_port": 22,
+    "oasis_ssh_user": "HT",
+    "api_base": "http://192.168.1.200:44363",
+    "via_gateway": true,
+    "timeout_seconds": 30
+  },
+  "display_name": "Oasis Liquid Handler A",
+  "options": {
+    "platform_device_id": "374f552d-97fb-41f6-9046-c516b0637c15",
+    "device_class": "liquid_handler"
+  }
+}

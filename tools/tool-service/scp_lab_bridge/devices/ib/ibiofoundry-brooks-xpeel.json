@@ -1,0 +1,18 @@
+{
+  "device_id": "ibiofoundry-brooks-xpeel",
+  "backend": "ibiofoundry_backend.instrument:create_backend",
+  "display_name": "自动化撕膜机",
+  "options": {
+    "manufacturer": "Brooks",
+    "model_id": "Xpeel",
+    "device_class": "plate_peeler",
+    "purpose": "微孔板撕膜"
+  },
+  "connection": {
+    "host": "100.98.58.112",
+    "username": "",
+    "remote_root": "D:\\IB",
+    "timeout_seconds": 120,
+    "target_host_key": "AAAAC3NzaC1lZDI1NTE5AAAAIAtMuQMcj2ppbCXsFBElk4zSzrBbWnWURfgJbeg7tb++"
+  }
+}

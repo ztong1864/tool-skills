@@ -1,0 +1,9 @@
+{
+  "device_id": "xmartchem",
+  "backend": "xmartchem_backend.backend:create_backend",
+  "connection": {
+    "via_gateway": true,
+    "remote_command": "/home/vipuser/scp-xmartchem/run-api.sh",
+    "timeout_seconds": 45
+  }
+}

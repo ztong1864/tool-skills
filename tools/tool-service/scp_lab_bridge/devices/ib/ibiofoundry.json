@@ -1,0 +1,11 @@
+{
+  "device_id": "ibiofoundry",
+  "backend": "ibiofoundry_backend.backend:create_backend",
+  "connection": {
+    "host": "100.98.58.112",
+    "username": "",
+    "remote_root": "D:\\IB",
+    "timeout_seconds": 120,
+    "target_host_key": "AAAAC3NzaC1lZDI1NTE5AAAAIAtMuQMcj2ppbCXsFBElk4zSzrBbWnWURfgJbeg7tb++"
+  }
+}

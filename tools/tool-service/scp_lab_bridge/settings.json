@@ -1,0 +1,4 @@
+{
+  "_comment": "Plain (non-secret) settings the adapters read; passwords live in the tool credential store.",
+  "IB_RESULTS_ROOT": "D:\\BMG_Output_Data"
+}

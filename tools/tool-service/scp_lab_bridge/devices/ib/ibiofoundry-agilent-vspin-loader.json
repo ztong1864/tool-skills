@@ -1,0 +1,18 @@
+{
+  "device_id": "ibiofoundry-agilent-vspin-loader",
+  "backend": "ibiofoundry_backend.instrument:create_backend",
+  "display_name": "自动化台式离心机及装卸器",
+  "options": {
+    "manufacturer": "Agilent",
+    "model_id": "Vspin，含 Loader",
+    "device_class": "centrifuge",
+    "purpose": "样品离心及自动装卸"
+  },
+  "connection": {
+    "host": "100.98.58.112",
+    "username": "",
+    "remote_root": "D:\\IB",
+    "timeout_seconds": 120,
+    "target_host_key": "AAAAC3NzaC1lZDI1NTE5AAAAIAtMuQMcj2ppbCXsFBElk4zSzrBbWnWURfgJbeg7tb++"
+  }
+}

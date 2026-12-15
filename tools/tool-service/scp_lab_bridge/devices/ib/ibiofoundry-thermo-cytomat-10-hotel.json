@@ -1,0 +1,18 @@
+{
+  "device_id": "ibiofoundry-thermo-cytomat-10-hotel",
+  "backend": "ibiofoundry_backend.instrument:create_backend",
+  "display_name": "自动化耗材堆栈 1",
+  "options": {
+    "manufacturer": "Thermo",
+    "model_id": "Cytomat 10 Hotel",
+    "device_class": "storage",
+    "purpose": "耗材与孔板暂存"
+  },
+  "connection": {
+    "host": "100.98.58.112",
+    "username": "",
+    "remote_root": "D:\\IB",
+    "timeout_seconds": 120,
+    "target_host_key": "AAAAC3NzaC1lZDI1NTE5AAAAIAtMuQMcj2ppbCXsFBElk4zSzrBbWnWURfgJbeg7tb++"
+  }
+}

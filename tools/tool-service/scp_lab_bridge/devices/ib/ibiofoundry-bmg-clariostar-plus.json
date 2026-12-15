@@ -1,0 +1,18 @@
+{
+  "device_id": "ibiofoundry-bmg-clariostar-plus",
+  "backend": "ibiofoundry_backend.instrument:create_backend",
+  "display_name": "多功能酶标仪",
+  "options": {
+    "manufacturer": "BMG",
+    "model_id": "CLARIOstar Plus",
+    "device_class": "plate_reader",
+    "purpose": "微孔板读数、Bradford 检测和酶活读出"
+  },
+  "connection": {
+    "host": "100.98.58.112",
+    "username": "",
+    "remote_root": "D:\\IB",
+    "timeout_seconds": 120,
+    "target_host_key": "AAAAC3NzaC1lZDI1NTE5AAAAIAtMuQMcj2ppbCXsFBElk4zSzrBbWnWURfgJbeg7tb++"
+  }
+}

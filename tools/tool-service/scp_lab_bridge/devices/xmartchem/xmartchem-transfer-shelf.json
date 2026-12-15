@@ -1,0 +1,14 @@
+{
+  "device_id": "xmartchem-transfer-shelf",
+  "backend": "xmartchem_backend.instrument:create_backend",
+  "display_name": "XmartChem 中转货架",
+  "connection": {
+    "via_gateway": true,
+    "remote_command": "/home/vipuser/scp-xmartchem/run-api.sh",
+    "timeout_seconds": 45
+  },
+  "options": {
+    "device_code": "112",
+    "device_class": "laboratory_device"
+  }
+}

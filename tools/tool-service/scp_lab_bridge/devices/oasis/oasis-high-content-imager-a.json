@@ -1,0 +1,21 @@
+{
+  "device_id": "oasis-high-content-imager-a",
+  "backend": "oasis_backend.instrument:create_backend",
+  "connection": {
+    "oasis_ssh_host": "100.126.125.28",
+    "oasis_ssh_port": 22,
+    "oasis_ssh_user": "HT",
+    "api_base": "http://192.168.1.200:44363",
+    "via_gateway": true,
+    "timeout_seconds": 30
+  },
+  "display_name": "Oasis 高内涵成像仪 A",
+  "options": {
+    "platform_device_id": "7eff1f4a-0d8a-4af3-94b8-60afe0a4b4a3",
+    "device_class": "imaging_instrument",
+    "file_host": "100.64.84.127",
+    "file_port": 22,
+    "file_username": "Moldev",
+    "file_root": "/F:/FileServer/AgentDoc"
+  }
+}

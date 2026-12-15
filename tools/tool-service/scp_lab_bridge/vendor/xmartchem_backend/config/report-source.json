@@ -1,0 +1,15 @@
+{
+  "host": "100.79.217.71",
+  "port": 22,
+  "username": "FuDan",
+  "key_filename": null,
+  "known_hosts_file": "report-known-hosts",
+  "password_env": "FDU_REPORT_SSH_PASSWORD",
+  "password_file": null,
+  "remote_dir": "/F:/MaSM Group/TestResults",
+  "patterns": [
+    "*.pdf"
+  ],
+  "stable_seconds": 2,
+  "timeout": 30
+}
