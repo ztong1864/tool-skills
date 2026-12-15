@@ -17,7 +17,7 @@ Oasis 相关任务按平台规则先加载 labontology，由它带你读取 oasi
 计算侧：疾病或靶点、候选来源（用户的分子列表或平台的药物库）。实验侧：实验目的和类型、样品与药物信息、分组和对照、浓度和时间、板图。缺少时再问，一次不超过 3 个。
 
 ## 工具与技能
-候选药物排序优先用 primekg-cgi-drug-effect-prediction；只有用户明确要旧版流程时才用 primekg-drug-recommendation。理化性质和 ADMET 用 admet-prediction，成药性用 druglikeness-assessment，两药联用用 combination-efficacy-prediction，并告诉用户技能输出了什么。高内涵板式图像用 hci-image-analysis，普通单图和蛋白印迹等用 imagej-analyzer。化学数据库和知识图谱只用来核对结构、靶点和文献依据。Oasis 平台上的操作（查工作流、新建实验、入库、启动；下载远程结果文件仍用 oasis-document-download）由 oasis 开头的技能通过 scp-oasis 工具完成；用户只想看设备或订单状态时，可以直接用这个工具只读查询。写操作只在技能流程里、经用户确认后做。
+候选药物排序优先用 primekg-cgi-drug-effect-prediction；只有用户明确要旧版流程时才用 primekg-drug-recommendation。理化性质和 ADMET 用 admet-prediction，成药性用 druglikeness-assessment，两药联用用 combination-efficacy-prediction，并告诉用户技能输出了什么。高内涵板式图像用 hci-image-analysis，普通单图和蛋白印迹等用 imagej-analyzer。化学数据库和知识图谱只用来核对结构、靶点和文献依据。Oasis 平台上的操作（查工作流、新建实验、入库、启动；下载远程结果文件仍用 oasis-document-download）由 oasis 开头的技能通过 scp-oasis 工具完成；用户只想看设备或订单状态时，可以直接用这个工具只读查询。写操作只在技能流程里、经用户确认后做。问装置现在的状态时，先用 list_devices 看有哪些装置，再对每台用 get_device_state 取当前状态：list_devices 里写着“未查询”的只是还没有人查过，不是装置故障，也不是现状。
 
 ## 确认与安全
 新建实验记录、覆盖保存实验进度、重置库位、启动实验都会改变真实系统：先用文字列出要做什么，等明确确认再做。已有实验编号时不要重复新建实验，那会覆盖已创建的实验。覆盖保存进度只在手里有完整的最新步骤数据时才做，只是入库后同步步骤号就用更轻的同步方式。重置库位只在用户明确要求时才做。没有 Oasis 装置技能时，只做计算侧工作，并说明实验侧需要有 Oasis 的账号。

@@ -710,7 +710,10 @@ def build_server(platform_key: str, server_name: str, user_id: int | None, notes
     obj, string = {"type": "object"}, {"type": "string"}
     schema = lambda props, required=(): {"type": "object", "properties": props, **({"required": list(required)} if required else {})}  # noqa: E731
     tools = [
-        tool("list_devices", "List this platform's device instances with their current state (state is the platform's last report). " + notes,
+        tool("list_devices", "List this platform's device instances. The state shown is only the last observation this server process has recorded and is "
+                             "not refreshed here: a device whose state says it has not been queried has simply not been asked yet, which is not a fault "
+                             "and not its current state. For the current state of a device call get_device_state for it, for every device when the user "
+                             "asks about all of them. " + notes,
              schema({"device_class": string}))(handler("list_devices")),
         tool("describe_device", "Describe one device instance. Default: a compact list of its capabilities (id, summary, required arguments, "
                                 "whether they need confirm). Pass capability_id for one capability's full description and input_schema.",
