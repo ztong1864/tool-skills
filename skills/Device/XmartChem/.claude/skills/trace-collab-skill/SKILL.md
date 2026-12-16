@@ -1,6 +1,6 @@
 ---
 name: trace-collab-skill
-description: Use when Codex needs to operate TRACE-COLLAB / TRACE Lab chemical experiment recommendation workflows (TRACE 项目、贝叶斯优化、闭环推荐、推荐下一轮、提交实验结果、导入已有 TRACE 项目、证据卡), generate candidate recommendations, show recommendation tables, submit completed experiment results, continue next-round recommendations, or troubleshoot agentic/bo_only, .env, model/API key, project.yaml, design_space.csv, observations.csv, recommendations, and trace files. Use it directly -- TRACE requests do not go through LabOntology.
+description: "Use for TRACE Lab / TRACE-COLLAB projects only: when the user names TRACE (TRACE 项目、TRACE Lab) or a Bayesian-optimization closed loop (贝叶斯优化、闭环推荐), or the conversation is already working on a TRACE project. Covers creating or importing a TRACE project, asking it for next-round recommendations (推荐下一轮) and showing them as tables, submitting completed experiment results to it (提交实验结果), importing evidence cards (证据卡), and troubleshooting agentic/bo_only, .env, model/API key, project.yaml, design_space.csv, observations.csv, recommendations and trace files. Not for recommending conditions from an uploaded candidate chemical space (候选化学空间) or planning an experiment when no TRACE project is named: those are laboratory tasks for LabOntology. TRACE requests themselves use this skill directly, not LabOntology."
 ---
 
 # TRACE-COLLAB Skill

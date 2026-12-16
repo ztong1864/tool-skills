@@ -6,7 +6,13 @@ description: >
   paused-task, workflow-library, Skill-selection, workflow-improvement,
   self-evolution, self-improvement, or feedback-driven workflow maintenance
   work. LabOntology MUST be used first as the unified entrypoint and
-  supervisor. Do not invoke another laboratory Skill before LabOntology.
+  supervisor. Decide the scope of an experiment request first: the whole
+  workflow (prepare the experiment end to end, or a goal with no step named)
+  starts the device's experiment flow, which plans every step with its reviews
+  and pauses for the user; one or a few steps (named by the user, or the earlier
+  results already exist) run only those steps; a single calculation, lookup or
+  interpretation is one task. When unsure, take the smaller scope and offer the
+  next step. Do not invoke another laboratory Skill before LabOntology.
   Do not use it for ordinary writing, spreadsheets, images, presentations,
   or general file-generation tasks unless they are part of a laboratory task.
   Not for TRACE Lab / Bayesian-optimization recommendation projects (TRACE,
@@ -38,14 +44,22 @@ LabOntology 是实验任务和实验流程库维护的统一入口，也是任�
 
 ## 流程
 
-1. **新的实验请求**：创建 mission，上传的文件用 `--input-artifact 名称=绝对路径`（路径从附件说明原样复制）：
-   - **设备有实验流程时，从设备本体的流程开始**：每台设备的本体 Skill（例如 XmartChem 的 fdu-ontology）可以声明这台设备的实验流程：实验 Skill 的顺序、每步之后的审查 Skill、需要用户确认的位置和几个终点。`inspect --cache-dir labontology_workspace_cache --skills` 的 `experiment_flows` 列出它们（`steps` 是流程，⏸ 是确认点，`stops` 是终点及说明）。用户要在这台设备上做实验（准备、方案、协议、提交……）时，用 `run --cache-dir labontology_workspace_cache --goal "<用户目标>" --flow <流程 id> --until <终点> --input-artifact ...` 创建 mission：Runtime 按流程生成计划，带上审查步骤，只在 ⏸ 处暂停。终点按 `stops` 的说明选：用户没说做到哪一步时用 `default_stop`；用户要求提交或创建设备任务才选包含设备提交的终点。不要自己用 `--plan` 拼这类流程，也不要省略审查步骤（`--plan` 列的全是流程里的步骤时，Runtime 也会按流程补上审查和 ⏸ 暂停）。然后 `act ... --ask-plan`，把 `pending_ticket.question` 转告用户，**结束本轮**。
-   - 用户按顺序列了多个步骤（“先…再…然后…最后…”），而设备没有对应的实验流程：先用 `inspect --cache-dir labontology_workspace_cache --skills` 看有哪些实验 Skill，再 `run --cache-dir labontology_workspace_cache --goal "<用户目标>" --plan id1,id2,... --input-artifact ...`（`--plan` 按用户的顺序列 Skill id，不要加用户没要求的步骤，例如设备提交）。用户要求在关键步骤暂停或确认（“在关键步骤暂停等我确认”）时也这样建计划，每一步完成后都会停下。然后 `act ... --ask-plan`，把 `pending_ticket.question` 转告用户，**结束本轮**。
+1. **新的实验请求**：创建 mission，上传的文件用 `--input-artifact 名称=绝对路径`（路径从附件说明原样复制）。请求属于实验准备（推荐条件、换算投料量、生成步骤、写实验方案、转设备协议、提交设备任务……）时，**先运行 `inspect --cache-dir labontology_workspace_cache --skills` 看 `experiment_flows`，再判断用户要的范围**，不要默认选整个流程：
+   - **整个流程**：用户要把一次实验从头做下来（“完整做一次实验”“从推荐到设备协议”“准备实验方案和设备协议”），或者说了做到哪个终点（方案、设备协议、提交设备任务），或者只给了实验目标、底物和条件，没有点名要哪一步。
+   - **流程中的一步或几步**：用户点名了流程里的具体步骤、没说要继续往后（例如“只换算投料量”“按这张候选表推荐一批条件”“帮我生成实验步骤”），或者前面几步的产物他已经有了（上传了推荐表、投料量表……）。
+   - **单个任务**：不是准备一次实验，而是一次计算、检索、结果解读，或者 `experiment_flows` 里没有哪个流程覆盖它要用的 Skill。
+   拿不准时选范围小的那种，做完在回复末尾写明还可以继续做哪一步，用户要继续再接着做；不要因为请求里提到了实验，就把整个流程的计划列出来。按判断选下面一种建 mission：
+   - **整个流程：设备有实验流程时，从设备本体的流程开始**：每台设备的本体 Skill（例如 XmartChem 的 fdu-ontology）可以声明这台设备的实验流程：实验 Skill 的顺序、每步之后的审查 Skill、需要用户确认的位置和几个终点。`inspect --cache-dir labontology_workspace_cache --skills` 的 `experiment_flows` 列出它们（`steps` 是流程，⏸ 是确认点，`stops` 是终点及说明）。判断为整个流程时，用 `run --cache-dir labontology_workspace_cache --goal "<用户目标>" --flow <流程 id> --until <终点> --input-artifact ...` 创建 mission：Runtime 按流程生成计划，带上审查步骤，只在 ⏸ 处暂停。终点按 `stops` 的说明选：用户没说做到哪一步时用 `default_stop`；用户要求提交或创建设备任务才选包含设备提交的终点。不要自己用 `--plan` 拼这类流程，也不要省略审查步骤（`--plan` 列的全是流程里的步骤时，Runtime 也会按流程补上审查和 ⏸ 暂停）。然后 `act ... --ask-plan`，把 `pending_ticket.question` 转告用户，**结束本轮**。
+   - 用户按顺序列了多个步骤（“先…再…然后…最后…”），而设备没有对应的实验流程：先用 `inspect --cache-dir labontology_workspace_cache --skills` 看有哪些实验 Skill，再 `run --cache-dir labontology_workspace_cache --goal "<用户目标>" --plan id1,id2,... --input-artifact ...`（`--plan` 按用户的顺序列 Skill id，不要加用户没要求的步骤，例如设备提交）。用户要求在关键步骤暂停或确认（“在关键步骤暂停等我确认”）时也这样建计划，每一步完成后都会停下。然后 `act ... --ask-plan`，照下面把计划列给用户，**结束本轮**。
+   - **`--ask-plan` 之后必须把完整计划列出来**：用表格列出 `plan_progress` 里的每一步（序号、Skill、这一步做什么、完成后是否暂停 ⏸），顺序和暂停位置照 LabOntology 给出的，不增不删；表后写明做到哪一步为止，再问是否按这个计划开始。`pending_ticket.question` 和 `do_next` 里的问题文字会被裁短、只剩前几步，不要照它转述，也不要只用一句话概括。
    - 确认点可以选定条件（例如只用第 1、2 组），后面的步骤只处理选定的条件。
-   - 单个目标：直接 `run ... --goal "<用户目标>"`（不用先 `inspect`），再照 `do_next`。
+   - **流程中的一步或几步**：按流程里他要的这几步的 Skill，加上产出所需上游产物的前面步骤（用户没有这些产物时，例如推荐条件要先用 constraint-parser 解析约束），用 `run ... --goal "<用户目标>" --plan id1,id2,... --input-artifact <上游产物>=<绝对路径>` 建 mission（Runtime 仍会补上流程里的审查和 ⏸ 暂停），然后 `act ... --ask-plan`，照上面把计划列给用户。**不要为此用 `--flow`**：按流程建的计划总是从流程的第一步开始，会把用户已经有的步骤整个重做一遍，也会做到用户没要的终点。做完后在回复末尾写明流程后面还可以继续做哪一步。
+   - **单个任务**：直接 `run ... --goal "<用户目标>"`，再照 `do_next`，不需要 `--ask-plan`。
 2. **用户的下一条消息回答了你的问题**（确认、选择、补充信息、重新上传文件……）：运行 `do_next` 给出的下一条命令，例如 `act ... --skill <下一步>`；用户要停止就 `act ... --cancel`。LabOntology 把这条消息记为回答，不需要 `resume --answer`。消息说的是别的事时，直接回答，mission 保持等待。mission 正在等待回答时，`run` 会被拒绝并告诉你原 mission 的下一步。新上传的文件不会自动交给 mission：执行需要这个文件的实验 Skill 时，用 `act ... --skill <id> --input <输入 id>=<附件路径>` 交给它。
 3. **执行实验 Skill**：`act ... --skill <id>`（Runtime 自己写决策并登记 Skill 文档）。mission 进入 `waiting_agent` 后：Read 输出里给出的 SKILL.md，按文档做；有脚本就运行脚本（脚本、输入文件都用绝对路径；参数不清楚时运行脚本的 `--help`，不要读脚本源码，也不要逐个读 KB 文件，SKILL.md 明确要求读的除外），产出文件全部写进 `artifact_dir`（用户指定了输出路径，例如 `--output outputs/result.csv`，再复制一份到那里）；然后 `resume ... --agent-completed --register-all --summary "<真实结果>"`，一次登记全部产出。
    - 脚本运行完、产出文件写好之后再 `resume`：不要把 `resume` 和脚本（或脚本要读的文件）放在同一批并行的工具调用里，否则脚本还没写出文件，步骤就被登记了。`act` 和它的 `resume` 也不能在同一批里：几秒内跟着 `act` 来的 `resume` 会被拒绝。一次只做一步：不要把后面几步的 `act`、审查结论或 `--ask-plan` 预先写进同一批调用。
+   - **`act` 返回之后才开始这一步的工作**：不要在 `act` 之前读这个 Skill 的 SKILL.md、运行它的脚本或写审查结论，否则后面的 `resume` 会紧跟在 `act` 之后，被拒绝。
+   - **`resume` 被拒绝并提示 `was issued N s ago`**：只是离 `act` 太近（几秒内），不是这一步失败。工作已经做完，就隔几秒原样再运行同一条 `resume`；不要因此结束本轮，不要把它当作错误转告用户，审查还没登记时也不要向用户提问（否则用户的下一条回复只够补登记，下一步要再多回复一次）。
    - `--summary` 用中文写（报错原文和审查的 `verdict:` 关键词除外）：步骤暂停和审查未通过时，Runtime 把它放进给用户的问题里。
    - `--summary` 里只写普通文字，不要用反引号（`）或 `$`：命令在 bash 里运行，双引号中的反引号和 `$` 会被当成命令执行，报错原文就丢了（记录成“发生未预期错误 ，…”）。引用报错时直接写原文，例如 name 'sys' is not defined。
    - `act --skill` 只运行一次：输出是 `waiting_agent` 就说明 Skill 已经下达，接着做它的工作，不要再 `act` 同一个 Skill（再发只会得到一条 `notice`，什么也不变）。产出写进 `artifact_dir` 时直接复制输出里给出的路径，不要手打 mission id，也不要自己建 `rev` 文件夹：放错位置的文件 `--register-all` 会拒绝并列出，移到 `artifact_dir` 后再 resume。同一个 Skill 在本轮再做一次时（审查未通过后、暂停时重做），新产物用新文件名写进 `artifact_dir`（例如加 `_v2`）。
